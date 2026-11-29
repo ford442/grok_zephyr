@@ -348,7 +348,6 @@ export class WebGPUContext {
     const search = this.bootSearch();
     const quality = this.options.qualityLevel ?? 'high';
     const order = adapterPowerFallbackOrder(this.options.powerPreference ?? 'high-performance');
-    const seen = new Set<GPUAdapter>();
     const gathered: {
       adapter: GPUAdapter;
       preference: GPUPowerPreference;
@@ -356,26 +355,28 @@ export class WebGPUContext {
       xrCompatible: boolean;
     }[] = [];
 
-    const wantXr = this.options.xrCompatible === true;
+    const params = new URLSearchParams(search);
+    const wantXr = this.options.xrCompatible === true && params.get('xr') !== '0';
+    const forceFallback = params.get('gpu') === 'fallback';
     for (const preference of order) {
-      let xrCompatible = wantXr;
-      let adapter = await navigator.gpu.requestAdapter(
-        gpuRequestAdapterOptions(preference, xrCompatible),
-      );
-      if (!adapter && xrCompatible) {
-        // No XR-capable adapter: boot normally; Enter VR stays disabled on WebGPU.
-        xrCompatible = false;
-        adapter = await navigator.gpu.requestAdapter(gpuRequestAdapterOptions(preference));
+      for (const xrCompatible of wantXr ? [true, false] : [false]) {
+        const adapter = await navigator.gpu.requestAdapter(
+          gpuRequestAdapterOptions(preference, xrCompatible, forceFallback),
+        );
+        if (!adapter) continue;
+        const existing = gathered.find((candidate) => candidate.adapter === adapter);
+        if (existing) {
+          existing.xrCompatible ||= xrCompatible;
+          continue;
+        }
+        const info = await readAdapterInfo(adapter);
+        gathered.push({
+          adapter,
+          preference,
+          snapshot: snapshotAdapter(adapter, info),
+          xrCompatible,
+        });
       }
-      if (!adapter || seen.has(adapter)) continue;
-      seen.add(adapter);
-      const info = await readAdapterInfo(adapter);
-      gathered.push({
-        adapter,
-        preference,
-        snapshot: snapshotAdapter(adapter, info),
-        xrCompatible,
-      });
     }
 
     if (gathered.length === 0) {
@@ -383,7 +384,7 @@ export class WebGPUContext {
     }
 
     const chosen = chooseAdapterCandidate(
-      gathered.map(({ preference, snapshot }) => ({ preference, snapshot })),
+      gathered,
       { search, quality, requestedOptional: this.requestedOptionalFeatures() },
     );
     if (!chosen) {
@@ -393,15 +394,8 @@ export class WebGPUContext {
       );
     }
 
-    const match = gathered.find(
-      (c) => c.preference === chosen.preference && c.snapshot === chosen.snapshot,
-    );
-    const adapter = match?.adapter;
-    if (!adapter) {
-      throw new WebGPUError('Failed to match the selected WebGPU adapter.');
-    }
-    this.xrCompatibleAdapter = match.xrCompatible;
-    return { adapter, profile: chosen.profile };
+    this.xrCompatibleAdapter = chosen.xrCompatible;
+    return { adapter: chosen.adapter, profile: chosen.profile };
   }
 
   private buildRequiredLimits(numSatellites: number): Record<string, number> {

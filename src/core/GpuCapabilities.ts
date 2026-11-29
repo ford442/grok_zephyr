@@ -4,6 +4,7 @@
 
 import type { QualityLevel } from '@/core/QualityPresets.js';
 import {
+  FLEET_SIZE_STEPS,
   resolveFleetScale,
   type AdapterLimitSnapshot,
   type FleetScale,
@@ -134,11 +135,15 @@ export function snapshotAdapterLimits(limits: GPUSupportedLimits): AdapterLimitS
 export function gpuRequestAdapterOptions(
   powerPreference: GPUPowerPreference,
   xrCompatible = false,
+  forceFallbackAdapter = false,
 ): GPURequestAdapterOptions {
   // `xrCompatible` picks the adapter that can feed an XRGPUBinding (WebXR Stage 3).
-  return xrCompatible
-    ? { powerPreference, featureLevel: 'core', xrCompatible: true }
-    : { powerPreference, featureLevel: 'core' };
+  return {
+    powerPreference,
+    featureLevel: 'core',
+    ...(xrCompatible ? { xrCompatible: true } : {}),
+    ...(forceFallbackAdapter ? { forceFallbackAdapter: true } : {}),
+  };
 }
 
 /** Names in `required` that the adapter does not support. Required means required. */
@@ -222,23 +227,20 @@ export function scoreCapabilityProfile(profile: GpuCapabilityProfile): number {
   return score;
 }
 
-export function chooseAdapterCandidate(
-  candidates: readonly {
-    preference: GPUPowerPreference;
-    snapshot: AdapterSnapshot;
-  }[],
+export function chooseAdapterCandidate<T extends {
+  preference: GPUPowerPreference;
+  snapshot: AdapterSnapshot;
+  xrCompatible?: boolean;
+}>(
+  candidates: readonly T[],
   options: {
     search?: string;
     quality?: QualityLevel;
     requestedOptional?: readonly OptionalGpuFeature[];
   } = {},
-): { preference: GPUPowerPreference; snapshot: AdapterSnapshot; profile: GpuCapabilityProfile } | null {
-  let best: {
-    preference: GPUPowerPreference;
-    snapshot: AdapterSnapshot;
-    profile: GpuCapabilityProfile;
-    score: number;
-  } | null = null;
+): (T & { profile: GpuCapabilityProfile }) | null {
+  let best: (T & { profile: GpuCapabilityProfile; score: number }) | null = null;
+  let bestXr: (T & { profile: GpuCapabilityProfile; score: number }) | null = null;
 
   for (const candidate of candidates) {
     const profile = buildCapabilityProfile(candidate.snapshot, {
@@ -250,6 +252,14 @@ export function chooseAdapterCandidate(
     if (!best || score > best.score) {
       best = { ...candidate, profile, score };
     }
+    if (candidate.xrCompatible && (!bestXr || score > bestXr.score)) {
+      bestXr = { ...candidate, profile, score };
+    }
+  }
+  if (best && bestXr && new URLSearchParams(options.search ?? '').get('xr') === '1') {
+    const previousStep = [...FLEET_SIZE_STEPS].reverse().find((step) => step < best.profile.fleet.count)
+      ?? best.profile.fleet.count;
+    if (bestXr.profile.fleet.count >= previousStep) return bestXr;
   }
   return best;
 }
