@@ -8,6 +8,7 @@ import type { CameraController } from '@/camera/CameraController.js';
 import type { SatelliteCatalog } from '@/data/SatelliteCatalog.js';
 import { mat4inv, v3dot, v3len, v3norm, v3scale, v3sub } from '@/utils/math.js';
 import { CONSTANTS } from '@/types/constants.js';
+import { SHELL_MEAN_MOTIONS, SHELL_RADII_KM } from '@/core/OrbitalElements.js';
 import { sgp4ErrorLabel } from '@/physics/extendedElements.js';
 import type { Sgp4PropagationClass } from '@/physics/TlePropagator.js';
 
@@ -232,10 +233,8 @@ export class FocusManager {
     const i = index * 4;
     const shellData = data[i + 3];
     const shellIndex = (shellData >> 8) & 0xff;
-    const orbitRadii = [6711.0, 6921.0, 7521.0];
-    const meanMotions = [0.001153, 0.001097, 0.000946];
-    const radius = orbitRadii[shellIndex] ?? 6921.0;
-    const meanMotion = meanMotions[shellIndex] ?? 0.001097;
+    const radius = SHELL_RADII_KM[shellIndex] ?? SHELL_RADII_KM[1];
+    const meanMotion = SHELL_MEAN_MOTIONS[shellIndex] ?? SHELL_MEAN_MOTIONS[1];
     return radius * meanMotion;
   }
 

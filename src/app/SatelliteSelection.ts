@@ -6,6 +6,7 @@ import type { FocusSelection } from '@/camera/FocusManager.js';
 import type { AppRuntime } from '@/app/AppRuntime.js';
 import { updateSelectedSatelliteIndex } from '@/app/PatternController.js';
 import { CAMERA } from '@/types/constants.js';
+import { SHELL_MEAN_MOTIONS, SHELL_RADII_KM } from '@/core/OrbitalElements.js';
 
 export function rebuildSatelliteCatalog(rt: AppRuntime): void {
   const orbitalData = rt.buffers?.getOrbitalElementData() ?? rt.webglOrbital?.data;
@@ -33,10 +34,9 @@ export function buildSelection(
     : rt.webglOrbital!.calculateVelocity(index, simTime);
   const orbital = rt.buffers?.getOrbitalElementData() ?? rt.webglOrbital!.data;
   const shellIndex = (orbital[index * 4 + 3] >> 8) & 0xff;
-  const meanMotions = [0.001153, 0.001097, 0.000946];
-  const orbitRadii = [6711.0, 6921.0, 7521.0];
   const speed =
-    (orbitRadii[shellIndex] ?? 6921.0) * (meanMotions[shellIndex] ?? 0.001097);
+    (SHELL_RADII_KM[shellIndex] ?? SHELL_RADII_KM[1]) *
+    (SHELL_MEAN_MOTIONS[shellIndex] ?? SHELL_MEAN_MOTIONS[1]);
   const altitude = Math.max(
     0,
     Math.hypot(position[0], position[1], position[2]) - 6371,

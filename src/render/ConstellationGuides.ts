@@ -4,9 +4,9 @@
 
 import type { WebGPUContext } from '@/core/WebGPUContext.js';
 import { CONSTANTS, INCLINATION_SHELLS } from '@/types/constants.js';
+import { SHELL_RADII_KM } from '@/core/OrbitalElements.js';
 
 const SEGMENTS_PER_RING = 128;
-const SHELL_RADII_KM = [6711, CONSTANTS.ORBIT_RADIUS_KM, 7521] as const;
 
 export class ConstellationGuides {
   private context: WebGPUContext;

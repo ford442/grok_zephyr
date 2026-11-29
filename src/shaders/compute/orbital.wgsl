@@ -27,8 +27,16 @@ const PHYSICS_MODE_SHIFT : u32 = 17u;
 const PHYSICS_MODE_MASK  : u32 = 7u;
 
 // Multi-shell orbit radii (km from Earth center) — art-directed procedural mode
-const ORBIT_RADII_KM = array<f32,3>(6711.0, 6921.0, 7521.0);
-const MEAN_MOTIONS = array<f32,3>(0.001153, 0.001097, 0.000946);
+// Values come from SHELL_RADII_KM / SHELL_MEAN_MOTIONS in src/core/OrbitalElements.ts
+// via shellPipelineConstants(); deliberately no defaults so a stale literal cannot hide.
+override shell_radius_km_0: f32;
+override shell_radius_km_1: f32;
+override shell_radius_km_2: f32;
+override shell_motion_0: f32;
+override shell_motion_1: f32;
+override shell_motion_2: f32;
+var<private> ORBIT_RADII_KM = array<f32,3>(shell_radius_km_0, shell_radius_km_1, shell_radius_km_2);
+var<private> MEAN_MOTIONS = array<f32,3>(shell_motion_0, shell_motion_1, shell_motion_2);
 
 const EARTH_J2 : f32 = 0.00108262668;
 const EARTH_RADIUS_J2_KM : f32 = 6378.137;

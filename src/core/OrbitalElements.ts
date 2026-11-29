@@ -30,11 +30,27 @@ export interface MergedCatalogResult {
   groupCounts: Map<number, number>;
 }
 
-/** Orbit radius (km) per inclination shell — matches compute/orbital.ts simple mode. */
+/** Orbit radius (km) per inclination shell — drives compute/orbital.wgsl (overrides), WebGL GLSL and CPU focus/guides. */
 export const SHELL_RADII_KM = [6711.0, 6921.0, 7521.0];
 
-/** Mean motion (rad/s) per shell — matches compute/orbital.ts simple mode. */
+/** Mean motion (rad/s) per shell — drives compute/orbital.wgsl (overrides), WebGL GLSL and CPU focus/guides. */
 export const SHELL_MEAN_MOTIONS = [0.001153, 0.001097, 0.000946];
+
+/**
+ * Pipeline override constants for the simple-mode shell tables, matching the
+ * `override shell_radius_km_N` / `shell_motion_N` declarations in
+ * compute/orbital.wgsl. The single place the WGSL kernel gets these numbers.
+ */
+export function shellPipelineConstants(): Record<string, number> {
+  const out: Record<string, number> = {};
+  SHELL_RADII_KM.forEach((r, i) => {
+    out[`shell_radius_km_${i}`] = r;
+  });
+  SHELL_MEAN_MOTIONS.forEach((n, i) => {
+    out[`shell_motion_${i}`] = n;
+  });
+  return out;
+}
 
 /** Color index per shell (used by the satellite shader's shell color table). */
 export const SHELL_COLORS = [2.0, 6.0, 3.0];
