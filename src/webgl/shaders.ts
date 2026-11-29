@@ -14,10 +14,18 @@
  * OrbitalElements.calculatePosition() in src/core/OrbitalElements.ts.
  */
 
-/** Shared GLSL constants (shell tables) — keep in sync with OrbitalElements.ts. */
+import { SHELL_MEAN_MOTIONS, SHELL_RADII_KM } from '@/core/OrbitalElements.js';
+
+/** GLSL float literal (always has a decimal point). */
+function glslFloat(v: number): string {
+  const s = String(v);
+  return /[.e]/i.test(s) ? s : `${s}.0`;
+}
+
+/** Shared GLSL constants (shell tables) — interpolated from OrbitalElements.ts. */
 const SHELL_GLSL = /* glsl */ `
-const float SHELL_RADII[3]  = float[3](6711.0, 6921.0, 7521.0);
-const float SHELL_MOTION[3] = float[3](0.001153, 0.001097, 0.000946);
+const float SHELL_RADII[3]  = float[3](${SHELL_RADII_KM.map(glslFloat).join(', ')});
+const float SHELL_MOTION[3] = float[3](${SHELL_MEAN_MOTIONS.map(glslFloat).join(', ')});
 // Vivid per-shell colors approximating the WGSL shell palette (340 / 550 / 1150 km).
 const vec3  SHELL_COLOR[3]  = vec3[3](
   vec3(1.0, 0.35, 0.30),   // shell 0 - warm red

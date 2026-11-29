@@ -1,4 +1,5 @@
 import { fleetPipelineConstants } from '@/core/FleetScale.js';
+import { shellPipelineConstants } from '@/core/OrbitalElements.js';
 import { RENDER } from '@/types/constants.js';
 import type { PipelineBuildArgs } from './pipelineLayouts.js';
 
@@ -30,7 +31,7 @@ export async function createComputePipelines({ context, layouts, modules }: Pipe
     context.createComputePipelineAsync({
       label: 'orbital',
       layout: layouts.computeLayout,
-      compute: { module: modules.orbital, entryPoint: 'main', constants: fleet },
+      compute: { module: modules.orbital, entryPoint: 'main', constants: { ...fleet, ...shellPipelineConstants() } },
     }),
     context.createComputePipelineAsync({
       label: 'beam-compute',
