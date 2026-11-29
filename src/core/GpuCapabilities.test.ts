@@ -130,6 +130,16 @@ describe('GpuCapabilities', () => {
     });
   });
 
+  it('requests a software adapter only when explicitly selected', () => {
+    expect(gpuRequestAdapterOptions('low-power', true, true)).toEqual({
+      powerPreference: 'low-power',
+      featureLevel: 'core',
+      xrCompatible: true,
+      forceFallbackAdapter: true,
+    });
+    expect(gpuRequestAdapterOptions('low-power')).not.toHaveProperty('forceFallbackAdapter');
+  });
+
   it('reports missing required features instead of dropping them', () => {
     expect(missingRequiredFeatures(new Set(['timestamp-query']), ['shader-f16'])).toEqual([
       'shader-f16',
@@ -182,6 +192,25 @@ describe('GpuCapabilities', () => {
     expect(chosen?.preference).toBe('low-power');
     expect(chosen?.profile.vendor).toBe('OkGPU');
     expect(chosen?.profile.fleet.count).toBeGreaterThan(0);
+  });
+
+  it('scores XR and non-XR candidates by fleet size by default', () => {
+    const xr = { preference: 'high-performance' as const, snapshot: snapshot({ groups: 256 }), xrCompatible: true };
+    const normal = { preference: 'high-performance' as const, snapshot: snapshot({}), xrCompatible: false };
+    const chosen = chooseAdapterCandidate([xr, normal], { quality: 'cinematic' });
+    expect(chosen?.snapshot).toBe(normal.snapshot);
+    expect(chosen?.profile.fleet.count).toBe(1_048_576);
+    expect(chosen?.xrCompatible).toBe(false);
+    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=1' })?.snapshot).toBe(normal.snapshot);
+  });
+
+  it('allows ?xr=1 to prefer XR within one fleet reduction step', () => {
+    const xr = { preference: 'low-power' as const, snapshot: snapshot({ groups: 4096 }), xrCompatible: true };
+    const normal = { preference: 'high-performance' as const, snapshot: snapshot({}), xrCompatible: false };
+    expect(chooseAdapterCandidate([xr, normal])?.snapshot).toBe(normal.snapshot);
+    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=1' })?.snapshot).toBe(xr.snapshot);
+    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=1&sats=300000' })?.snapshot).toBe(xr.snapshot);
+    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=0' })?.snapshot).toBe(normal.snapshot);
   });
 
   it('formats a compact GPU dashboard line', () => {

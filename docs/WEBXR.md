@@ -23,7 +23,7 @@ The button's state:
 | Renderer | `XRGPUBinding` | Button |
 |----------|----------------|--------|
 | WebGPU | present, xrCompatible adapter | enabled (WebGPU stereo) |
-| WebGPU | missing, or `?xr=0` | disabled, with a tooltip that points at `?renderer=webgl` |
+| WebGPU | missing, `?xr=0`, or selected adapter is not XR-compatible | disabled, with a tooltip that points at `?renderer=webgl` |
 | WebGL | any | enabled (WebGL stereo, Stage 2) |
 
 ## Comfort anchors (no smooth locomotion)
@@ -51,7 +51,7 @@ Snaps blend over ~0.4 s.
 
 - **Adapter:** an `XRGPUBinding` can only wrap a device that came from an `xrCompatible` adapter, and that flag is fixed at `requestAdapter`.
   - `bootWebGPU` passes `xrCompatible: true` when `navigator.xr` and `XRGPUBinding` both exist. `?xr=0` opts out.
-  - If no XR-capable adapter exists, boot proceeds normally and Enter VR stays disabled.
+  - Both XR and non-XR adapters are scored; if the winner is not XR-compatible, boot proceeds normally and Enter VR stays disabled. `?xr=1` prefers an XR candidate within one fleet reduction step of the best candidate; see [GPU_CAPABILITIES.md](GPU_CAPABILITIES.md).
 - **Session:** `immersive-vr` with `requiredFeatures: ['webgpu', 'local-floor' | 'local']` and `optionalFeatures: ['layers']`.
 - **Presentation:** `WebGPUContext.configureForXr(session)` creates one projection layer in `binding.getPreferredColorFormat()`, with no layer depth because the frame graph owns its depth target. It then calls `updateRenderState({ layers: [layer] })`.
   - The canvas swapchain is never the XR layer.

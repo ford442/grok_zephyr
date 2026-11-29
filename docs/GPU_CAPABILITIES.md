@@ -52,8 +52,8 @@ Because device features are frozen at `requestDevice`, the compression features 
 
 ## Adapter + fleet
 
-1. Request `high-performance` with `featureLevel: 'core'`, then `low-power` if needed (or the reverse if `powerPreference` is `low-power`).
-2. For each adapter, resolve fleet size (`?sats=` / quality / storage limits). Snapshot includes `maxTextureDimension2D`, `maxComputeInvocationsPerWorkgroup`, and `minStorageBufferOffsetAlignment` (depth-format probe uses the 2D max).
-3. Pick the candidate with a usable fleet (prefer larger sat count, then more optional features, then high-performance).
+1. Request `high-performance` with `featureLevel: 'core'`, then `low-power` (or the reverse if `powerPreference` is `low-power`). When WebXR GPU binding is available, probe both `xrCompatible` and ordinary adapters for each preference; `?xr=0` probes only ordinary adapters. `?gpu=fallback` adds `forceFallbackAdapter: true` to every request, asking the browser for a software adapter.
+2. For each distinct adapter, resolve fleet size (`?sats=` / quality / storage limits). Snapshot includes `maxTextureDimension2D`, `maxComputeInvocationsPerWorkgroup`, and `minStorageBufferOffsetAlignment` (depth-format probe uses the 2D max).
+3. Pick the candidate with a usable fleet (prefer larger sat count, then more optional features, then high-performance). With `?xr=1`, prefer the best XR-compatible candidate if its fleet is at least the next lower fleet step relative to the best candidate. Otherwise the normal winner is used, and Enter VR is disabled if it is not XR-compatible.
 
 The performance dashboard shows `GPU: vendor / ts+f16 / 262,144* sats` (`sg` = `subgroups`) (`*` = auto-reduced). Only requested-and-enabled features appear on that line.
