@@ -13,8 +13,8 @@ struct IslParams {
   sat_limit: u32,
   time: f32,
   topology: u32, // 0 = walker plane-neighbor, 1 = TLE ring
-  pad0: u32,
-  pad1: u32,
+  pulse_speed: f32,
+  pulse_enabled: u32,
 }
 @group(0) @binding(4) var<uniform> params : IslParams;
 

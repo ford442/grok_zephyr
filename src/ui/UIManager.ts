@@ -803,7 +803,7 @@ export class UIManager {
   setIslEnabled(enabled: boolean): void {
     const btn = this.elements.islToggleButton;
     if (!btn) return;
-    btn.textContent = enabled ? 'ISL ON' : 'ISL OFF';
+    btn.textContent = enabled ? 'ISL LIGHT SHOW ON' : 'ISL LIGHT SHOW OFF';
     btn.classList.toggle('active', enabled);
     btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   }

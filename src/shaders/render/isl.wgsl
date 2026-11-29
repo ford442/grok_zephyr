@@ -10,8 +10,8 @@ struct IslParams {
   sat_limit: u32,
   time: f32,
   topology: u32,
-  pad0: u32,
-  pad1: u32,
+  pulse_speed: f32,
+  pulse_enabled: u32,
 }
 @group(0) @binding(2) var<uniform> params : IslParams;
 
@@ -20,6 +20,7 @@ struct VOut {
   @location(0) uv: vec2f,
   @location(1) quality: f32,
   @location(2) focused: f32,
+  @location(3) @interpolate(flat) phase: f32,
 };
 
 @vertex
@@ -51,6 +52,10 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) instance: u32) ->
   out.uv = vec2f(t, select(0.0, 1.0, sideSign > 0.0));
   out.quality = start.w;
   out.focused = endv.w;
+  var hash = instance;
+  hash = (hash ^ (hash >> 16u)) * 0x45d9f3bu;
+  hash = hash ^ (hash >> 16u);
+  out.phase = f32(hash & 0xffffu) / 65536.0;
   return out;
 }
 
@@ -63,6 +68,11 @@ fn fs(in: VOut) -> @location(0) vec4f {
   if (in.focused > 0.5) {
     let travel = fract(params.time * 1.8 - in.uv.x);
     pulse = 0.35 + 1.4 * smoothstep(0.22, 0.0, abs(travel - 0.5));
+  } else if (params.pulse_enabled != 0u) {
+    let head = fract(params.time * params.pulse_speed + in.phase);
+    let separation = abs(in.uv.x - head);
+    let distance = min(separation, 1.0 - separation);
+    pulse += 0.35 * (1.0 - smoothstep(0.0, 0.12, distance));
   }
   let cyan = vec3f(0.45, 0.92, 1.0);
   let white = vec3f(0.92, 0.98, 1.0);
