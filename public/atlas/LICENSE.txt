@@ -1,0 +1,8 @@
+population.png is a recolored derivative of public/earth/night_1k.ktx2,
+itself derived from Earth at Night 2012, VIIRS DNB land/ocean/ice composite.
+Credit: NASA Earth Observatory (Miguel Roman / NOAA).
+Source: https://visibleearth.nasa.gov/images/79765/night-lights-2012-map
+NASA imagery is public domain. See public/earth/README.md.
+
+The colors are an artistic, population-inspired visualization of night
+lights, not a population dataset or a current observation.

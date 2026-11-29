@@ -343,6 +343,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   }
 
   var packed = u32(colorIndex) & 255u;
+  packed |= ((u32(e.w) >> 8u) & 255u) << 9u;
   if (station.position_active.w > 0.5) {
     let toSat = normalize(pos - station.position_active.xyz);
     if (dot(toSat, station.zenith_min_sin.xyz) >= station.zenith_min_sin.w) {

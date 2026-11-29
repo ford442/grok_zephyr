@@ -17,6 +17,9 @@ struct GroupParams {
 // bits, Sky Strips in the low 16, each a8 + RGB332 (animScratchPack.wgsl).
 // All zero when neither is on, and this is a no-op.
 @group(0) @binding(8) var<storage, read> anim_scratch : array<u32>;
+@group(0) @binding(9) var atlasSampler : sampler;
+@group(0) @binding(10) var atlasMap : texture_2d<f32>;
+override atlas_shell_index: u32;
 const BRUSH_PAINT_BRIGHT_NEAR: f32 = 0.95;
 const BRUSH_PAINT_BRIGHT_FAR: f32 = 0.6;
 
@@ -556,6 +559,14 @@ fn satellite_vs(
     out.color = col;
     out.bright = (pattern * atten + glint * atten) * selectionBoost;
     out.pattern_feature = 0.0;
+  }
+  if ((packedData >> 9u) == atlas_shell_index && textureDimensions(atlasMap).x > 1u) {
+    let n = normalize(wp);
+    let lon = atan2(n.y, n.x) - uni.earth_rotation_rad;
+    let lat = asin(clamp(n.z, -1.0, 1.0));
+    let uv = vec2f(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
+    let tint = textureSampleLevel(atlasMap, atlasSampler, uv, 0.0).rgb;
+    out.color = mix(out.color, tint * 2.0, 0.8);
   }
   let paintPacked = anim_scratch[satIdx];
   if (paintPacked != 0u) {

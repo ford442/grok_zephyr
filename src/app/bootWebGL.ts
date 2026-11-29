@@ -157,6 +157,13 @@ export async function bootWebGL(
   rt.ui.setConjunctionDisclaimer('The WebGL2 fallback renderer has no close-approach pass.');
   setBrushUnavailable(rt, 'WebGPU only');
   setStripsUnavailable(rt, 'WebGPU only');
+  const atlasButton = document.getElementById('atlasToggle') as HTMLButtonElement | null;
+  const atlasStatus = document.getElementById('atlasStatus');
+  if (atlasButton) {
+    atlasButton.disabled = true;
+    atlasButton.setAttribute('aria-pressed', 'false');
+  }
+  if (atlasStatus) atlasStatus.textContent = 'Atlas: unavailable — WebGPU only';
   rt.dataSourceLabel = dataSourceLabel;
   rt.ui.hideError();
 
