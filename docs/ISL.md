@@ -20,7 +20,10 @@ Low quality and most mobile presets **auto-disable** the mesh (`applyIslForQuali
 - **Walker / procedural:** same-plane `slot+1` and next-plane same slot (no O(n²) search).
 - **TLE realism:** ring among the first `tleRealCount` sats (`i+1` and `i+N/32`).
 
-Range cull at 5,500 km. Focused sat (`focus_index`) boosts its links and runs a packet pulse.
+Range cull at 5,500 km. Each surviving fiber has a dim traveling head; focused sat
+(`focus_index`) links retain their brighter pulse. This is a light show only, not a
+model of communications. Reduced motion holds both kinds of head at a fixed phase.
+The speed and enable flag use existing uniform padding; the link budget is unchanged.
 
 ## Toggle
 

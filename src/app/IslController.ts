@@ -35,7 +35,9 @@ export function writeIslParams(rt: AppRuntime): void {
   f32[1] = rt.simulation.islDensity;
   u32[2] = rt.selectedSatelliteIndex >= 0 ? rt.selectedSatelliteIndex : 0xffffffff;
   u32[3] = realism ? tle : getActiveFleetSize();
-  f32[4] = rt.simulation.clock.simTime;
+  f32[4] = rt.a11y?.prefersReducedMotion ? 0 : rt.simulation.clock.simTime;
   u32[5] = realism ? 1 : 0;
+  f32[6] = 0.35;
+  u32[7] = rt.simulation.islEnabled ? 1 : 0;
   rt.context.writeBuffer(rt.buffers.getBuffers().islParams, ab);
 }
