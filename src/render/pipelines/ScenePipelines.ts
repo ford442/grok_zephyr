@@ -1,4 +1,5 @@
-import { RENDER } from '@/types/constants.js';
+import { CONSTANTS, RENDER } from '@/types/constants.js';
+import { SHELL_RADII_KM } from '@/core/OrbitalElements.js';
 import type { PipelineBuildArgs } from './pipelineLayouts.js';
 
 export async function createScenePipelines({ context, layouts, modules }: PipelineBuildArgs) {
@@ -113,7 +114,7 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
     context.createRenderPipelineAsync({
       label: 'satellites',
       layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.satelliteLayout] }),
-      vertex: { module: modules.satellites, entryPoint: 'vs' },
+      vertex: { module: modules.satellites, entryPoint: 'vs', constants: { atlas_shell_index: SHELL_RADII_KM.indexOf(CONSTANTS.ORBIT_RADIUS_KM) } },
       fragment: {
         module: modules.satellites,
         entryPoint: 'fs',
@@ -129,7 +130,7 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
     context.createRenderPipelineAsync({
       label: 'satellites-culled',
       layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.satelliteCulledLayout] }),
-      vertex: { module: modules.satellitesCulled, entryPoint: 'vs_culled' },
+      vertex: { module: modules.satellitesCulled, entryPoint: 'vs_culled', constants: { atlas_shell_index: SHELL_RADII_KM.indexOf(CONSTANTS.ORBIT_RADIUS_KM) } },
       fragment: {
         module: modules.satellitesCulled,
         entryPoint: 'fs',

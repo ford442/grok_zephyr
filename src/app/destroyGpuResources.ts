@@ -42,6 +42,7 @@ export function destroyGpuResources(
   destroyOptional(rt.postProcessStack, deviceLost);
   rt.postProcessStack = null;
 
+  rt.pipeline?.cancelSatelliteAtlasLoad();
   destroyOptional(rt.pipeline, deviceLost);
   rt.pipeline = null;
 

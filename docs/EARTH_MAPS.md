@@ -24,6 +24,20 @@ which is the unrelated GMST rotation switch.
 
 The WebGL2 fallback renderer (`?renderer=webgl`) is procedural only.
 
+## Subsatellite atlas
+
+The atlas is off by default. `?atlas=population` or the POPULATION control
+paints the 550 km shell with a static, population-inspired night-lights plate.
+It is a visualization, not a population dataset or a live feed. The ground
+track uses a spherical nadir, not WGS-84 geodetic coordinates. Longitude follows
+the same Earth rotation as the surface.
+
+The public-domain source and credit are in `public/atlas/LICENSE.txt`.
+The 1024×512 RGBA8 texture is outside the satellite storage-buffer budget;
+it needs no compression feature or new device. Off and failed loads use a 1×1
+placeholder. Changing the control rebinds the texture and rebuilds the scene
+bundle without requesting another device. The WebGL2 fallback cannot sample it.
+
 ## Assets
 
 `public/earth/*.ktx2`, built by `scripts/build-earth-maps.sh` from NASA sources

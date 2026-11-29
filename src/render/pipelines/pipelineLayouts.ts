@@ -171,6 +171,8 @@ export function createPipelineLayouts(context: WebGPUContext): PipelineLayoutBun
       { binding: 7, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
       // Packed animation scratch (Light Brush paint), read in the vertex stage.
       { binding: 8, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+      { binding: 9, visibility: GPUShaderStage.VERTEX, sampler: { type: 'filtering' } },
+      { binding: 10, visibility: GPUShaderStage.VERTEX, texture: { sampleType: 'float' } },
     ],
   });
 
@@ -198,6 +200,8 @@ export function createPipelineLayouts(context: WebGPUContext): PipelineLayoutBun
       { binding: 7, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
       // Packed animation scratch (Light Brush paint), read in the vertex stage.
       { binding: 8, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+      { binding: 9, visibility: GPUShaderStage.VERTEX, sampler: { type: 'filtering' } },
+      { binding: 10, visibility: GPUShaderStage.VERTEX, texture: { sampleType: 'float' } },
     ],
   });
 

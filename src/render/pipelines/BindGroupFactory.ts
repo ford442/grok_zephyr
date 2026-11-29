@@ -8,6 +8,7 @@ import type { PipelineBindGroups, Pipelines, RenderTargets } from './types.js';
 
 import type { SatelliteCullBuffers } from '../SatelliteCullBuffers.js';
 import type { EarthTextureResources } from '../EarthTextures.js';
+import type { SatelliteAtlas } from '../SatelliteAtlas.js';
 import type { SkyCatalogResources } from '../SkyCatalogGpu.js';
 
 export interface BindGroupResources {
@@ -27,6 +28,7 @@ export interface BindGroupResources {
   satelliteVisualUniformBuffer: GPUBuffer;
   cullBuffers: SatelliteCullBuffers;
   earthTextures: EarthTextureResources;
+  satelliteAtlas: SatelliteAtlas;
   earthMapSettingsBuffer: GPUBuffer;
   skyCatalog: SkyCatalogResources;
 }
@@ -49,6 +51,7 @@ export function createStaticBindGroups(resources: BindGroupResources): PipelineB
     satelliteVisualUniformBuffer,
     cullBuffers,
     earthTextures,
+    satelliteAtlas,
     earthMapSettingsBuffer,
     skyCatalog,
   } = resources;
@@ -209,6 +212,8 @@ export function createStaticBindGroups(resources: BindGroupResources): PipelineB
         { binding: 5, resource: { buffer: satelliteVisualUniformBuffer } },
         { binding: 7, resource: { buffer: buffers.groupParams } },
         { binding: 8, resource: { buffer: buffers.animScratch } },
+        { binding: 9, resource: satelliteAtlas.sampler },
+        { binding: 10, resource: satelliteAtlas.view },
       ],
     }),
 
@@ -224,6 +229,8 @@ export function createStaticBindGroups(resources: BindGroupResources): PipelineB
         { binding: 6, resource: { buffer: cullBuffers.visibleSatIndices } },
         { binding: 7, resource: { buffer: buffers.groupParams } },
         { binding: 8, resource: { buffer: buffers.animScratch } },
+        { binding: 9, resource: satelliteAtlas.sampler },
+        { binding: 10, resource: satelliteAtlas.view },
       ],
     }),
 

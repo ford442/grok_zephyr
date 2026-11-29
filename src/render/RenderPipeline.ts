@@ -14,6 +14,7 @@ import { SmileV2Pipeline } from './SmileV2Pipeline.js';
 import { createAtmosphereLUT, type AtmosphereLUTResources } from './AtmosphereLUT.js';
 import { getActiveEarthMapTier } from './EarthMaps.js';
 import { loadEarthTextures, type EarthTextureResources } from './EarthTextures.js';
+import { loadSatelliteAtlas, parseSatelliteAtlas, type SatelliteAtlas, type SatelliteAtlasMode } from './SatelliteAtlas.js';
 import { getActiveSkyMode } from './SkyCatalog.js';
 import { loadSkyCatalog, type SkyCatalogResources } from './SkyCatalogGpu.js';
 import type { Mat3 } from '@/physics/frames.js';
@@ -99,6 +100,8 @@ export class RenderPipeline {
   private visibleCountReadbackPending = false;
 
   private earthTextures: EarthTextureResources | null = null;
+  private satelliteAtlas: SatelliteAtlas | null = null;
+  private atlasGeneration = 0;
   private skyCatalog: SkyCatalogResources | null = null;
 
   private readonly conjunctionBuffers: ConjunctionBuffers;
@@ -150,6 +153,7 @@ export class RenderPipeline {
     // Plates load before the bind groups so the cached scene render bundle is
     // recorded once against final texture views — no late swap, no invalidate.
     this.earthTextures = await loadEarthTextures(this.context, getActiveEarthMapTier());
+    this.satelliteAtlas = await loadSatelliteAtlas(this.context, parseSatelliteAtlas(window.location.search));
     this.uniforms.earthMapFlags = this.earthTextures.flags;
     this.uniforms.writeEarthMapSettings();
     this.skyCatalog = await loadSkyCatalog(this.context, getActiveSkyMode());
@@ -207,6 +211,7 @@ export class RenderPipeline {
       !this.renderTargets ||
       !this.atmosphereLUT ||
       !this.earthTextures ||
+      !this.satelliteAtlas ||
       !this.skyCatalog ||
       !this.uniforms.earthMapSettingsBuffer ||
       !this.uniforms.bloomThresholdUniformBuffer ||
@@ -238,6 +243,7 @@ export class RenderPipeline {
       satelliteVisualUniformBuffer: this.uniforms.satelliteVisualUniformBuffer,
       cullBuffers: this.cullBuffers,
       earthTextures: this.earthTextures,
+      satelliteAtlas: this.satelliteAtlas,
       earthMapSettingsBuffer: this.uniforms.earthMapSettingsBuffer,
       skyCatalog: this.skyCatalog,
     });
@@ -833,6 +839,7 @@ export class RenderPipeline {
   }
 
   destroy(): void {
+    this.atlasGeneration++;
     this.compositeFormatPipelines.clear();
     this.renderTargetManager.destroy();
     this.renderTargets = null;
@@ -843,6 +850,8 @@ export class RenderPipeline {
     this.atmosphereLUT?.texture.destroy();
     this.earthTextures?.destroy();
     this.earthTextures = null;
+    this.satelliteAtlas?.destroy();
+    this.satelliteAtlas = null;
     this.skyCatalog?.destroy();
     this.skyCatalog = null;
     this.releaseConjunctions();
@@ -860,6 +869,36 @@ export class RenderPipeline {
     }
     this.satellitePicker.destroy();
     this.cullBuffers.destroy();
+  }
+
+  isSatelliteAtlasLoaded(): boolean {
+    return this.satelliteAtlas?.loaded ?? false;
+  }
+
+  cancelSatelliteAtlasLoad(): void {
+    this.atlasGeneration++;
+  }
+
+  async setSatelliteAtlas(mode: SatelliteAtlasMode): Promise<boolean> {
+    const generation = ++this.atlasGeneration;
+    let next: SatelliteAtlas;
+    try {
+      next = await loadSatelliteAtlas(this.context, mode, () => generation === this.atlasGeneration);
+    } catch (error) {
+      if (generation !== this.atlasGeneration) return false;
+      throw error;
+    }
+    if (generation !== this.atlasGeneration) {
+      next.destroy();
+      return false;
+    }
+    const previous = this.satelliteAtlas;
+    this.satelliteAtlas = next;
+    this.createBindGroups();
+    invalidateSceneRenderBundle();
+    invalidateGroundSceneRenderBundle();
+    previous?.destroy();
+    return next.loaded;
   }
 
   setBloomConfig(config: Partial<BloomConfig>): void {

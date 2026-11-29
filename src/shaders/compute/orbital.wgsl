@@ -342,7 +342,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     );
   }
 
+  // Position w: color bits 0-7, station visibility bit 8, orbital shell bits 9-16.
   var packed = u32(colorIndex) & 255u;
+  packed |= ((u32(e.w) >> 8u) & 255u) << 9u;
   if (station.position_active.w > 0.5) {
     let toSat = normalize(pos - station.position_active.xyz);
     if (dot(toSat, station.zenith_min_sin.xyz) >= station.zenith_min_sin.w) {
