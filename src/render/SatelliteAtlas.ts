@@ -19,6 +19,7 @@ export interface SatelliteAtlas {
 export async function loadSatelliteAtlas(
   context: WebGPUContext,
   mode: SatelliteAtlasMode,
+  isCurrent: () => boolean = () => true,
 ): Promise<SatelliteAtlas> {
   const device = context.getDevice();
   const sampler = device.createSampler({
@@ -34,6 +35,7 @@ export async function loadSatelliteAtlas(
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const image = await createImageBitmap(await response.blob());
       try {
+        if (!isCurrent()) throw new Error('atlas load cancelled');
         if (image.width < 2 || image.width > 1024 || image.height < 2 || image.height > 512) {
           throw new Error('atlas dimensions out of range');
         }
@@ -54,6 +56,7 @@ export async function loadSatelliteAtlas(
     } catch (error) {
       texture?.destroy();
       texture = null;
+      if (!isCurrent()) throw error;
       console.warn('[SatelliteAtlas] unavailable:', error);
     }
   }

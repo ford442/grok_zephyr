@@ -75,6 +75,20 @@ describe('satellite atlas', () => {
     warn.mockRestore();
   });
 
+  it('does not upload or create a placeholder after a pending load is cancelled', async () => {
+    vi.stubGlobal('window', { location: { href: 'https://example.test/' } });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob()) }));
+    const close = vi.fn();
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 1024, height: 512, close }));
+    const createTexture = vi.fn();
+    const context = {
+      getDevice: () => ({ createSampler: () => ({}), createTexture }),
+    } as unknown as WebGPUContext;
+    await expect(loadSatelliteAtlas(context, 'population', () => false)).rejects.toThrow('cancelled');
+    expect(close).toHaveBeenCalledOnce();
+    expect(createTexture).not.toHaveBeenCalled();
+  });
+
   it('keeps shell and Earth rotation tied to existing data', () => {
     const orbital = readFileSync('src/shaders/compute/orbital.wgsl', 'utf8');
     const shader = readFileSync('src/shaders/render/satellites.wgsl', 'utf8');

@@ -20,6 +20,7 @@ import {
 } from '@/app/ConjunctionController.js';
 import { applyBrushFromUrl } from '@/app/BrushController.js';
 import { applyStripsFromUrl } from '@/app/StripsController.js';
+import { setupSatelliteAtlasControl } from '@/app/SatelliteAtlasControl.js';
 import { applyQualityPreset } from '@/app/QualityController.js';
 import { applyExposureSettings } from '@/app/AppCallbackBinder.js';
 import { setupImageTuning } from '@/app/ViewModeCoordinator.js';
@@ -109,6 +110,7 @@ export async function createGpuResources(
     await rt.pipeline!.initialize(width, height);
     rt.pipeline!.setGpuCullingEnabled(resolveGpuCullingEnabled());
   });
+  setupSatelliteAtlasControl(rt);
   rt.buffers.updateBloomUniforms(width, height);
 
   if (options.mode === 'boot' && options.resizeListener) {

@@ -875,9 +875,19 @@ export class RenderPipeline {
     return this.satelliteAtlas?.loaded ?? false;
   }
 
+  cancelSatelliteAtlasLoad(): void {
+    this.atlasGeneration++;
+  }
+
   async setSatelliteAtlas(mode: SatelliteAtlasMode): Promise<boolean> {
     const generation = ++this.atlasGeneration;
-    const next = await loadSatelliteAtlas(this.context, mode);
+    let next: SatelliteAtlas;
+    try {
+      next = await loadSatelliteAtlas(this.context, mode, () => generation === this.atlasGeneration);
+    } catch (error) {
+      if (generation !== this.atlasGeneration) return false;
+      throw error;
+    }
     if (generation !== this.atlasGeneration) {
       next.destroy();
       return false;
