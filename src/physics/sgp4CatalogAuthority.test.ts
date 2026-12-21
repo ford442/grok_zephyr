@@ -208,7 +208,7 @@ describe('deep-space records run CPU SDP4, not GPU near-earth SGP4', () => {
       expect(propagator.propagationClass(i)).toBe('sdp4-cpu');
     }
 
-    // GPS/GEO still propagate — through Vallado SDP4 in WASM, on the CPU.
+    // GPS/GEO still propagate — through SDP4 in WASM (public/sdp4.wasm), on the CPU.
     for (let i = NEAR_EARTH; i < tles.length; i++) {
       const pos = propagator.propagatePositionEci(i, baseUnixMs);
       expect(pos).not.toBeNull();
@@ -220,6 +220,8 @@ describe('deep-space records run CPU SDP4, not GPU near-earth SGP4', () => {
     const wasm = new TlePropagator();
     wasm.load(tles);
     expect(await wasm.initWasm()).toBe(true);
+    // The SoA kernel in public/sdp4.wasm, not scalar Vallado in sgp4.wasm.
+    expect(wasm.deepSpaceKernel()).toBe('sdp4-wasm');
     const js = new TlePropagator();
     js.load(tles);
 

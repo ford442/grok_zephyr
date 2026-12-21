@@ -30,7 +30,12 @@ self.onmessage = (event: MessageEvent<Sgp4WorkerRequest>) => {
             break;
           }
           const count = engine.loadPacked(new Uint8Array(msg.packed));
-          post({ id: msg.id, type: 'loaded', count });
+          // Deep-space records move to sdp4.wasm before 'loaded' goes back, so
+          // every re-anchor after it runs the SoA kernel. A catalog without
+          // `method == 'd'` records never fetches the module; a failed load
+          // leaves them on scalar Vallado (bit-identical, just slower).
+          await engine.attachDeepSpaceKernel();
+          post({ id: msg.id, type: 'loaded', count, deepSpace: engine.deepSpaceKernel });
           break;
         }
         case 'propagate':

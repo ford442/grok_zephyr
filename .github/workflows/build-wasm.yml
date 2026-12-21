@@ -25,8 +25,24 @@ jobs:
         with:
           version: '6.0.6'
 
-      - name: Build SGP4 WASM
+      # One release compile emits both modules: public/sgp4.wasm (catalog +
+      # near-earth SIMD kernel, 80 KiB cap) and public/sdp4.wasm (deep-space
+      # SoA kernel, 40 KiB cap). It also rewrites native/compile_commands.json.
+      - name: Build SGP4 + SDP4 WASM
         run: npm run build:wasm
+
+      - name: Check compile_commands.json (clang++ argv, both kernel TUs)
+        run: |
+          node -e '
+            const db = require("./native/compile_commands.json");
+            const want = ["native/wasm/sgp4_wasm.cpp", "native/wasm/sdp4_wasm.cpp"];
+            for (const w of want) {
+              const e = db.find((x) => x.file.endsWith(w));
+              if (!e) throw new Error("missing " + w);
+              if (e.arguments[0] !== "clang++") throw new Error(w + ": argv0 " + e.arguments[0]);
+            }
+            console.log(db.length + " entries OK");
+          '
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -37,11 +53,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Both SIMD kernels against scalar Vallado sgp4() on elsetrec, float64,
+      # every output bit (synthetic near-earth + deep-space sweeps incl. all
+      # three resonance classes, Lyddane, and Vallado's error exits).
+      - name: Bit-exact kernel oracle
+        run: bash native/build.sh oracle
+
       # Catches C++/TypeScript drift: the GPU mean elements C++ packs must
-      # still match src/physics/sgp4NearEarth.ts (the WGSL mirror), and the
-      # near-earth SIMD kernel must still agree with the satellite.js oracle.
+      # still match src/physics/sgp4NearEarth.ts (the WGSL mirror), both SIMD
+      # kernels must still agree with the satellite.js oracle, and the shipped
+      # sdp4.wasm must match scalar Vallado in sgp4.wasm bit for bit.
       - name: Check freshly built WASM against the TypeScript reference
-        run: npx vitest run src/physics/sgp4CatalogAuthority.test.ts src/physics/sgp4NearEarth.test.ts src/physics/Sgp4WasmEngine.test.ts
+        run: npx vitest run src/physics/sgp4CatalogAuthority.test.ts src/physics/sgp4NearEarth.test.ts src/physics/Sgp4WasmEngine.test.ts src/physics/Sdp4WasmEngine.test.ts
 
       - name: Upload WASM artifacts
         uses: actions/upload-artifact@v4
@@ -50,10 +73,12 @@ jobs:
           path: |
             public/sgp4.wasm
             public/sgp4.js
+            public/sdp4.wasm
+            public/sdp4.js
           if-no-files-found: error
 
       - name: Verify prebuilt WASM is committed on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          git diff --exit-code public/sgp4.wasm public/sgp4.js || \
-            (echo "::error::public/sgp4.{wasm,js} differ from committed copies. Run npm run build:wasm and commit." && exit 1)
+          git diff --exit-code public/sgp4.wasm public/sgp4.js public/sdp4.wasm public/sdp4.js || \
+            (echo "::error::public/{sgp4,sdp4}.{wasm,js} differ from committed copies. Run npm run build:wasm and commit." && exit 1)

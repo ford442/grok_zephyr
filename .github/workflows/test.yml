@@ -31,6 +31,6 @@ jobs:
       - name: Run tests
         run: npm run test
 
-      - name: Verify prebuilt SGP4 WASM artifacts
-        run: test -f public/sgp4.wasm && test -f public/sgp4.js
+      - name: Verify prebuilt SGP4 / SDP4 WASM artifacts
+        run: test -f public/sgp4.wasm && test -f public/sgp4.js && test -f public/sdp4.wasm && test -f public/sdp4.js
 

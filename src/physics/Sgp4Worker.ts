@@ -3,7 +3,7 @@
  * Falls back to in-process Sgp4WasmEngine when Workers are unavailable.
  */
 
-import { Sgp4WasmEngine } from './Sgp4WasmEngine.js';
+import { Sgp4WasmEngine, type DeepSpaceKernel } from './Sgp4WasmEngine.js';
 import { packTleCatalog, type TleLinePair } from './packTleCatalog.js';
 import { EXTENDED_FLOATS_PER_SATELLITE } from './extendedElements.js';
 import type { Sgp4WorkerRequest, Sgp4WorkerResponse } from './sgp4WorkerProtocol.js';
@@ -25,6 +25,7 @@ export class Sgp4WorkerClient {
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
   private ready: Promise<boolean> | null = null;
+  private deepSpace: DeepSpaceKernel = 'none';
 
   async init(): Promise<boolean> {
     if (this.ready) return this.ready;
@@ -64,10 +65,20 @@ export class Sgp4WorkerClient {
     if (this.worker) {
       const copy = packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.byteLength);
       const response = await this.request({ type: 'load', packed: copy }, [copy]);
-      return response.type === 'loaded' ? response.count : 0;
+      if (response.type !== 'loaded') return 0;
+      this.deepSpace = response.deepSpace;
+      return response.count;
     }
     if (!this.engine) return 0;
-    return this.engine.loadCatalog(tles);
+    const count = this.engine.loadCatalog(tles);
+    await this.engine.attachDeepSpaceKernel();
+    this.deepSpace = this.engine.deepSpaceKernel;
+    return count;
+  }
+
+  /** Which code propagates deep space for the last loaded catalog (diagnostics). */
+  deepSpaceKernel(): DeepSpaceKernel {
+    return this.deepSpace;
   }
 
   async propagatePacked(unixMs: number, start: number, count: number): Promise<Sgp4PropagatePacked> {

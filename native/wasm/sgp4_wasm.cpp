@@ -11,9 +11,12 @@
  * (`sgp4_pack_gpu_elements`), so the JS side never needs a second parse.
  *
  * Near-earth fields are copied into SoA after twoline2rv. Records with
- * method == 'n' propagate through the SIMD SoA kernel (near_earth_kernel.hpp);
- * method == 'd' (SDP4) still runs scalar Vallado sgp4() on elsetrec. WASM SIMD
- * is also used for tsince, AoS pack, TEME, and Keplerian hypot lanes.
+ * method == 'n' propagate through the SIMD SoA kernel (near_earth_kernel.hpp).
+ * method == 'd' (SDP4) runs scalar Vallado sgp4() on elsetrec — unless the
+ * separate deep-space module (sdp4.wasm, sdp4_wasm.cpp) has taken them over:
+ * sgp4_pack_deep_space hands it the records, and sgp4_set_deep_space_deferred
+ * makes this module leave those slots for TypeScript to fill from it. WASM
+ * SIMD is also used for tsince, AoS pack, TEME, and Keplerian hypot lanes.
  */
 
 #include <cmath>
@@ -22,6 +25,7 @@
 
 #include "../vallado/sgp4io.h"
 #include "../vallado/sgp4unit.h"
+#include "deep_space_pack.hpp"
 #include "keplerian.hpp"
 #include "near_earth_kernel.hpp"
 #include "near_earth_soa.hpp"
@@ -44,6 +48,14 @@ sgp4wasm::NearEarthSoa g_near;
 gravconsttype g_grav = wgs72;
 /** Records the last sgp4_load_catalog skipped (twoline2rv / sgp4init error). */
 int g_rejected = 0;
+/**
+ * True while sdp4.wasm owns this catalog's deep-space records: their slots are
+ * then left as zeros with kDeferredError for TypeScript to overwrite, instead
+ * of paying for scalar sgp4() as well. Reset by every catalog load / clear.
+ */
+bool g_deep_deferred = false;
+/** Error code of a deferred deep-space slot (never a Vallado code, 1..6). */
+constexpr int kDeferredError = 99;
 
 std::vector<float> g_rx, g_ry, g_rz, g_vx, g_vy, g_vz;
 std::vector<int> g_err_scratch;
@@ -108,8 +120,12 @@ void storeState(int slot, double rx, double ry, double rz, double vx, double vy,
   g_err_scratch[k] = err;
 }
 
-/** Deep-space (SDP4) record: scalar Vallado sgp4() on elsetrec. */
+/** Deep-space (SDP4) record: scalar Vallado sgp4() on elsetrec, or deferred. */
 void propagateDeepSpace(int catalog_index, int slot, double tsince) {
+  if (g_deep_deferred) {
+    storeState(slot, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, kDeferredError);
+    return;
+  }
   elsetrec& satrec = g_catalog[static_cast<size_t>(catalog_index)];
   double r[3] = {0.0, 0.0, 0.0};
   double v[3] = {0.0, 0.0, 0.0};
@@ -188,6 +204,7 @@ int sgp4_catalog_rejected_count() { return g_rejected; }
 
 void sgp4_clear_catalog() {
   g_rejected = 0;
+  g_deep_deferred = false;
   g_catalog.clear();
   g_near.clear();
   g_rx.clear();
@@ -205,6 +222,7 @@ int sgp4_load_catalog(const char* data, int byte_length) {
   g_catalog.clear();
   g_near.clear();
   g_rejected = 0;
+  g_deep_deferred = false;
   if (!data || byte_length < kTleRecordBytes) {
     return 0;
   }
@@ -404,7 +422,7 @@ int sgp4_propagate_epochs(
         elsetrec& satrec = g_catalog[a];
         double r[3] = {0.0, 0.0, 0.0};
         double v[3] = {0.0, 0.0, 0.0};
-        const bool ok = sgp4(g_grav, satrec, tsince, r, v);
+        const bool ok = !g_deep_deferred && sgp4(g_grav, satrec, tsince, r, v);
         out[base + 0] = ok ? static_cast<float>(r[0]) : 0.0f;
         out[base + 1] = ok ? static_cast<float>(r[1]) : 0.0f;
         out[base + 2] = ok ? static_cast<float>(r[2]) : 0.0f;
@@ -434,6 +452,52 @@ int sgp4_teme_to_gcrf(const float* in, float* out, double unix_ms, int count) {
   return count;
 }
 #endif
+
+/**
+ * Hand the catalog's deep-space records to sdp4.wasm (layout in
+ * deep_space_record.hpp): header, then one record per `method == 'd'` entry in
+ * catalog order. With `out == nullptr` returns the doubles needed; otherwise
+ * writes them and returns the doubles written, or -1 if `capacity_doubles`
+ * is short.
+ */
+int sgp4_pack_deep_space(double* out, int capacity_doubles) {
+  int count = 0;
+  for (const char m : g_near.method) {
+    count += m == 'd' ? 1 : 0;
+  }
+  const int needed = sgp4wasm::kDeepHeaderDoubles + count * sgp4wasm::kDeepRecordDoubles;
+  if (!out) {
+    return needed;
+  }
+  if (capacity_doubles < needed) {
+    return -1;
+  }
+
+  sgp4wasm::packDeepHeader(g_grav, count, out);
+  double* rec = out + sgp4wasm::kDeepHeaderDoubles;
+  for (size_t i = 0; i < g_catalog.size(); i++) {
+    if (g_near.method[i] == 'd') {
+      sgp4wasm::packDeepRecord(g_catalog[i], static_cast<int>(i), rec);
+      rec += sgp4wasm::kDeepRecordDoubles;
+    }
+  }
+  return needed;
+}
+
+/**
+ * on != 0: sdp4.wasm now owns the deep-space records, so batch / Keplerian /
+ * epoch exports leave them as zeros (error kDeferredError) for TypeScript to
+ * overwrite. on == 0: scalar Vallado again. Returns whether deferral is active
+ * (never for a catalog without deep-space records). Any catalog load clears it.
+ */
+int sgp4_set_deep_space_deferred(int on) {
+  bool any_deep = false;
+  for (const char m : g_near.method) {
+    any_deep = any_deep || m == 'd';
+  }
+  g_deep_deferred = on != 0 && any_deep;
+  return g_deep_deferred ? 1 : 0;
+}
 
 /** Julian date of the TLE epoch for catalog index, or 0 if out of range. */
 double sgp4_catalog_epoch_jd(int index) {

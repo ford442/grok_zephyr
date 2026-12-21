@@ -41,6 +41,12 @@ describe('Sgp4WasmEngine', () => {
     expect(size).toBeLessThanOrEqual(80 * 1024);
   });
 
+  it('keeps the deep-space module under its own cap (native/build.sh SDP4_WASM_MAX_BYTES)', async () => {
+    const { stat } = await import('node:fs/promises');
+    const { size } = await stat(join(publicDir, 'sdp4.wasm'));
+    expect(size).toBeLessThanOrEqual(40 * 1024);
+  });
+
   it('returns epoch JD and zero error codes for a healthy TLE', () => {
     if (!engine) return;
     const tles = TLELoader.parse(SAMPLE_TLE);

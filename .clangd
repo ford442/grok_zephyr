@@ -1,0 +1,19 @@
+# clangd for the C++ under native/ (the rest of the repo is TypeScript).
+#
+# native/build.sh writes native/compile_commands.json on every run, even
+# without Emscripten installed: clang++ --target=wasm32-unknown-unknown with the
+# release parse flags, for sgp4_wasm.cpp (near-earth / catalog module),
+# sdp4_wasm.cpp (deep-space module), the Vallado sources and the oracle
+# harness. em++ is still the only thing that emits wasm.
+#
+# The one extra include the database cannot carry (its path is per machine):
+# the emsdk sysroot. It supplies wasm_simd128.h when your clangd's own resource
+# directory does not have it, plus the C / C++ standard headers (<cmath>,
+# <vector>) that a bare wasm32 target has no default path for. Point Add at
+# your emsdk and uncomment it. Use a clangd at least as new as emsdk's LLVM
+# (emsdk 6.0.6 ships LLVM 24); older ones trip over its libc++ headers.
+If:
+  PathMatch: native/.*
+CompileFlags:
+  CompilationDatabase: native
+  # Add: [--sysroot=/path/to/emsdk/upstream/emscripten/cache/sysroot]

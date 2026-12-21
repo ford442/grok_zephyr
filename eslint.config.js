@@ -8,6 +8,8 @@ export default tseslint.config(
       'dist/**',
       'node_modules/**',
       'public/sgp4.js',
+      'public/sdp4.js',
+      'native/out/**',
       'playwright-report/**',
       'test-results/**',
       'scripts/manage-labels.js',
