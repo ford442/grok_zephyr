@@ -12,7 +12,7 @@ import {
 import {
   createDefaultVisibility,
   formatGroupCountLegend,
-  readSavedConstellationSelection,
+  resolveStartupConstellationSelection,
   saveConstellationSelection,
   shouldUseMultiGroupColors,
   type ChipCatalogId,
@@ -172,8 +172,11 @@ export async function loadSatelliteOrbitalData(rt: AppRuntime): Promise<string> 
     return applyMergedCatalog(rt, merged, enabledIds, false);
   }
 
-  const enabledIds = readSavedConstellationSelection();
-  const merged = await composeConstellationCatalog(enabledIds);
+  const enabledIds = resolveStartupConstellationSelection();
+  const merged =
+    enabledIds.length > 0
+      ? await composeConstellationCatalog(enabledIds)
+      : composeProceduralCatalog();
   return applyMergedCatalog(rt, merged, enabledIds, false);
 }
 

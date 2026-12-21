@@ -13,7 +13,7 @@ import { dataUrlToPng, hideChrome } from './helpers.js';
  * The default URL keeps the procedural sky and the existing baselines.
  */
 const SKY_QUERY =
-  'capture=offscreen&sats=16384&seed=42&demo=0&simTime=180&timescale=0&hdr=0&sky=hip';
+  'capture=offscreen&tle=none&sats=16384&seed=42&demo=0&simTime=180&timescale=0&hdr=0&sky=hip';
 
 const CASES = [
   { name: 'webgpu-sky-god-view', query: 'mode=1' },

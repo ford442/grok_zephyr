@@ -15,7 +15,8 @@ import {
 const UPDATE_BASELINES = process.env.UPDATE_BASELINES === '1';
 
 /** Shared harness for WebGPU offscreen readback (no swapchain present). */
-const WEBGPU_QUERY = 'capture=offscreen&sats=16384&seed=42&demo=0&simTime=180&timescale=0&hdr=0';
+const WEBGPU_QUERY =
+  'capture=offscreen&tle=none&sats=16384&seed=42&demo=0&simTime=180&timescale=0&hdr=0';
 
 interface GpuCase {
   name: string;
@@ -87,7 +88,7 @@ test.describe('WebGPU offscreen visual regression', () => {
 
       const bands = loadMetricBands(view.name);
       const baseline = loadBaselinePng(view.name);
-      assertMetricBands(metrics, bands);
+      assertMetricBands(metrics, bands, { name: view.name, png });
       const { diffRatio } = compareToBaseline(view.name, png, baseline, bands.maxDiffRatio);
       test.info().annotations.push({
         type: 'metrics',
@@ -167,7 +168,7 @@ test.describe('Light Brush (WebGPU offscreen)', () => {
       return;
     }
     const bands = loadMetricBands(name);
-    assertMetricBands(metrics, bands);
+    assertMetricBands(metrics, bands, { name, png });
     const { diffRatio } = compareToBaseline(name, png, loadBaselinePng(name), bands.maxDiffRatio);
     test.info().annotations.push({
       type: 'metrics',
@@ -243,7 +244,7 @@ test.describe('Sky Strips (WebGPU offscreen)', () => {
       return;
     }
     const bands = loadMetricBands(name);
-    assertMetricBands(metrics, bands);
+    assertMetricBands(metrics, bands, { name, png });
     const { diffRatio } = compareToBaseline(name, png, loadBaselinePng(name), bands.maxDiffRatio);
     test.info().annotations.push({
       type: 'metrics',

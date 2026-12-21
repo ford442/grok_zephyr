@@ -114,6 +114,20 @@ export function readSavedConstellationSelection(): ChipCatalogId[] {
   }
 }
 
+/**
+ * Catalogs to load at startup. `?tle=none` (or `off` / `procedural`) boots the
+ * procedural Walker fleet without fetching anything, so seeded harness runs
+ * do not depend on the network or on the date; otherwise the saved chip
+ * selection (default Starlink) applies.
+ */
+export function resolveStartupConstellationSelection(
+  search: string = window.location.search,
+): ChipCatalogId[] {
+  const tle = new URLSearchParams(search).get('tle')?.toLowerCase();
+  if (tle === 'none' || tle === 'off' || tle === 'procedural') return [];
+  return readSavedConstellationSelection();
+}
+
 export function saveConstellationSelection(ids: readonly ChipCatalogId[]): void {
   try {
     localStorage.setItem(CONSTELLATION_STORAGE_KEY, JSON.stringify([...ids]));

@@ -70,7 +70,7 @@ test.describe('WebGL2 visual regression', () => {
       const bands = loadMetricBands(view.name);
       const baseline = loadBaselinePng(view.name);
 
-      assertMetricBands(metrics, bands);
+      assertMetricBands(metrics, bands, { name: view.name, png });
       const { diffRatio } = compareToBaseline(view.name, png, baseline, bands.maxDiffRatio);
 
       test.info().annotations.push({

@@ -657,7 +657,7 @@ https://your-host/?tle=active       # All active satellites (~8,000+)
 https://your-host/?tle=https://example.com/my-satellites.tle
 ```
 
-Without `?tle=`, the default procedural Walker constellation is used.
+Without `?tle=`, the saved constellation chip selection loads (default: Starlink, fetched live from CelesTrak with the bundled sample as fallback), padded with procedural Walker satellites. `?tle=none` (or `off` / `procedural`) boots the procedural Walker fleet alone and fetches nothing — the visual harness uses it so captures do not depend on the network or the date.
 
 ### Supported CelesTrak Shorthands
 

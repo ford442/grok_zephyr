@@ -94,7 +94,7 @@ test.describe('WebGL2 pattern harness @pattern', () => {
       const bands = loadMetricBands(scene.name);
       const baseline = loadBaselinePng(scene.name);
 
-      assertMetricBands(metrics, bands);
+      assertMetricBands(metrics, bands, { name: scene.name, png });
       const { diffRatio } = compareToBaseline(scene.name, png, baseline, bands.maxDiffRatio);
 
       test.info().annotations.push({
