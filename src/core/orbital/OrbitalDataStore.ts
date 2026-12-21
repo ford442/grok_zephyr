@@ -50,7 +50,10 @@ export class OrbitalDataStore {
 
   async loadTleViaWorker(tles: TLEData[]): Promise<number> {
     this.loadedTles = tles;
-    const result = await getSimWorkerClient().deriveOrbitalElementsFromTLE(tles, this.numSatellites);
+    const result = await getSimWorkerClient().deriveOrbitalElementsFromTLE(
+      tles,
+      this.numSatellites,
+    );
     this.orbital.adoptBuffer(result.orbitalBuffer);
     if (result.groupIdsBuffer) {
       this.adoptGroupIds(result.groupIdsBuffer);

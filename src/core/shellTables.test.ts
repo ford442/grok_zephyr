@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SHELL_MEAN_MOTIONS, SHELL_RADII_KM, shellPipelineConstants } from '@/core/OrbitalElements.js';
+import {
+  SHELL_MEAN_MOTIONS,
+  SHELL_RADII_KM,
+  shellPipelineConstants,
+} from '@/core/OrbitalElements.js';
 import { SAT_VERT, SAT_PICK_VERT } from '@/webgl/shaders.js';
 
 const wgsl = readFileSync(new URL('../shaders/compute/orbital.wgsl', import.meta.url), 'utf8');

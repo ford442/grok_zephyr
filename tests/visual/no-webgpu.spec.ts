@@ -12,7 +12,7 @@ async function noAdapter(page: Page): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem('grok-zephyr-onboarding-dismissed', 'true');
     const gpu = (navigator as unknown as { gpu?: { requestAdapter: () => Promise<null> } }).gpu;
-    if (gpu) gpu.requestAdapter = async () => null;
+    if (gpu) gpu.requestAdapter = () => Promise.resolve(null);
   });
 }
 
@@ -84,9 +84,12 @@ test.describe('no WebGPU adapter', () => {
     await noAdapter(page);
     await page.goto('/');
     const text = await page.evaluate(() =>
-      [...document.querySelectorAll('#controls button, #controls .time-label, #ground-preset-selector button')]
-        .map((el) => el.textContent ?? '')
-        .join(' '),
+      Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '#controls button, #controls .time-label, #ground-preset-selector button',
+        ),
+        (el) => el.textContent ?? '',
+      ).join(' '),
     );
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(text).toContain('HEARTBEAT');

@@ -331,7 +331,10 @@ export function createWebGPURenderLoop(rt: AppRuntime): (timestamp: number) => v
 
     // Sky Strips (low half of the scratch) then Light Brush (high half). Each
     // pass preserves the other's bits, so both show at once.
-    rt.pipeline.setAnimScratchUsers({ brush: rt.brush.ownsScratch(), strips: rt.strips.usesScratch() });
+    rt.pipeline.setAnimScratchUsers({
+      brush: rt.brush.ownsScratch(),
+      strips: rt.strips.usesScratch(),
+    });
     if (rt.strips.usesScratch()) {
       const strips = rt.strips;
       const bands = strips.enabled && strips.mode === StripsMode.BEAT ? rt.audio.getBands() : null;

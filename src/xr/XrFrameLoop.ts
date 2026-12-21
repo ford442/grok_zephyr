@@ -31,7 +31,9 @@ export interface XrFrameLoopState {
   rafHandle: number;
 }
 
-export function createXrFrameLoopState(initialAnchor: XrAnchorId = 'horizon-720'): XrFrameLoopState {
+export function createXrFrameLoopState(
+  initialAnchor: XrAnchorId = 'horizon-720',
+): XrFrameLoopState {
   return {
     anchorId: initialAnchor,
     blendFrom: null,
@@ -51,7 +53,11 @@ function resolveAnchorCamera(rt: AppRuntime, id: XrAnchorId): CameraState {
   });
 }
 
-export function currentAnchorCamera(rt: AppRuntime, state: XrFrameLoopState, nowMs: number): CameraState {
+export function currentAnchorCamera(
+  rt: AppRuntime,
+  state: XrFrameLoopState,
+  nowMs: number,
+): CameraState {
   const target = resolveAnchorCamera(rt, state.anchorId);
   if (!state.blendFrom || !state.blendTo) {
     return target;
@@ -77,13 +83,8 @@ export function snapToAnchor(rt: AppRuntime, state: XrFrameLoopState, id: XrAnch
   state.blendStartMs = nowMs;
 }
 
-export function cycleAnchor(
-  rt: AppRuntime,
-  state: XrFrameLoopState,
-  direction: 1 | -1 = 1,
-): void {
-  const next =
-    direction === 1 ? nextAnchorId(state.anchorId) : previousAnchorId(state.anchorId);
+export function cycleAnchor(rt: AppRuntime, state: XrFrameLoopState, direction: 1 | -1 = 1): void {
+  const next = direction === 1 ? nextAnchorId(state.anchorId) : previousAnchorId(state.anchorId);
   snapToAnchor(rt, state, next);
 }
 
@@ -98,7 +99,11 @@ function anySelectPressed(session: XRSession): boolean {
   return false;
 }
 
-export function handleAnchorInput(rt: AppRuntime, state: XrFrameLoopState, session: XRSession): void {
+export function handleAnchorInput(
+  rt: AppRuntime,
+  state: XrFrameLoopState,
+  session: XRSession,
+): void {
   const pressed = anySelectPressed(session);
   if (pressed && !state.selectWasPressed) {
     cycleAnchor(rt, state, 1);
@@ -132,10 +137,7 @@ function buildWebGLFrame(
     viewMode: 0,
     timeScale: rt.simulation.clock.rate,
     hostVelocity: fleetHostVel,
-    station: stationGpuState(
-      rt.simulation.groundStations.active,
-      rt.simulation.clock.simUtcMs,
-    ),
+    station: stationGpuState(rt.simulation.groundStations.active, rt.simulation.clock.simUtcMs),
     selectedSatellite: rt.selectedSatelliteIndex,
   };
 }
@@ -200,12 +202,7 @@ export function onXrFrame(
     });
     eyeIndex++;
 
-    const webglFrame = buildWebGLFrame(
-      rt,
-      desc.viewProjection,
-      desc.cameraPos,
-      timeSec,
-    );
+    const webglFrame = buildWebGLFrame(rt, desc.viewProjection, desc.cameraPos, timeSec);
     renderer.renderEye(webglFrame, {
       fbo,
       x: vp.x,

@@ -31,7 +31,9 @@ describe('growthSchedule', () => {
 
   it('TLE schedule uses element epochs then pads with later waves', () => {
     const line1 = '1 44713U 19074A   24356.50000000  .00001256  00000-0  11371-3 0  9991';
-    const tles = TLELoader.parse(`SAT\n${line1}\n2 44713  53.0000  85.0000 0001000  50.0000 310.0000 15.06397611123456\n`);
+    const tles = TLELoader.parse(
+      `SAT\n${line1}\n2 44713  53.0000  85.0000 0001000  50.0000 310.0000 15.06397611123456\n`,
+    );
     const days = buildTleSchedule(tles, 8);
     expect(days[0]).toBe(utcMsToGrowthDay(TLELoader.parseEpochMs(line1)!));
     expect(days[1]).toBeGreaterThan(days[0]);

@@ -90,9 +90,9 @@ describe('Sgp4WasmEngine', () => {
     for (let i = 0; i < times.length; i++) {
       const single = engine.propagateBatch(times[i], 0, 1);
       const b = i * 6;
-      expect(Math.hypot(multi[b] - single[0], multi[b + 1] - single[1], multi[b + 2] - single[2])).toBeLessThan(
-        1e-3,
-      );
+      expect(
+        Math.hypot(multi[b] - single[0], multi[b + 1] - single[1], multi[b + 2] - single[2]),
+      ).toBeLessThan(1e-3);
     }
   });
 
@@ -218,6 +218,8 @@ describe('TlePropagator WASM integration', () => {
     expect(dNode).toBeGreaterThan(1e-4);
     expect(dNode).toBeLessThan(0.02);
     propagator.setOutputFrame('teme');
-    expect(Array.from((await propagator.applyPackedBatch(dateMs, 0, 1)).extended)).toEqual(Array.from(teme));
+    expect(Array.from((await propagator.applyPackedBatch(dateMs, 0, 1)).extended)).toEqual(
+      Array.from(teme),
+    );
   });
 });

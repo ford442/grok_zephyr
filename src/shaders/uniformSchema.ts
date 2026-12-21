@@ -156,11 +156,11 @@ export class UniformBufferWriter<S extends UniformSchema = UniformSchema> {
     }
     if (field.type === 'u32' || field.type === 'i32') {
       for (let i = 0; i < count; i++) {
-        this.writeScalar(field, fIndex + i, value[i]!);
+        this.writeScalar(field, fIndex + i, value[i]);
       }
       return this;
     }
-    this.f32.set(value as ArrayLike<number>, fIndex);
+    this.f32.set(value, fIndex);
     return this;
   }
 

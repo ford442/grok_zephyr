@@ -29,10 +29,7 @@ import {
   type CanvasPresentationOptions,
   type PresentationMode,
 } from '@/core/HdrPresentation.js';
-import {
-  WebGPUErrorReporter,
-  type WebGPUErrorReportHandler,
-} from '@/core/WebGPUErrorReporter.js';
+import { WebGPUErrorReporter, type WebGPUErrorReportHandler } from '@/core/WebGPUErrorReporter.js';
 
 export type { CanvasPresentationOptions, PresentationMode } from '@/core/HdrPresentation.js';
 
@@ -383,10 +380,11 @@ export class WebGPUContext {
       throw new WebGPUError('No WebGPU adapter found. Your GPU may not support WebGPU.');
     }
 
-    const chosen = chooseAdapterCandidate(
-      gathered,
-      { search, quality, requestedOptional: this.requestedOptionalFeatures() },
-    );
+    const chosen = chooseAdapterCandidate(gathered, {
+      search,
+      quality,
+      requestedOptional: this.requestedOptionalFeatures(),
+    });
     if (!chosen) {
       throw new WebGPUError(
         'This GPU cannot allocate satellite storage buffers even at the minimum fleet size (16,384). ' +
@@ -540,17 +538,12 @@ export class WebGPUContext {
   private isHdrCanvasRequest(): boolean {
     const canvasOpts = this.options.canvas;
     if (!canvasOpts) return false;
-    return (
-      canvasOpts.format === 'rgba16float' && canvasOpts.toneMapping?.mode === 'extended'
-    );
+    return canvasOpts.format === 'rgba16float' && canvasOpts.toneMapping?.mode === 'extended';
   }
 
   private readActivePresentationMode(): PresentationMode {
     const active = this.context?.getConfiguration();
-    if (
-      active?.format === 'rgba16float' &&
-      active.toneMapping?.mode === 'extended'
-    ) {
+    if (active?.format === 'rgba16float' && active.toneMapping?.mode === 'extended') {
       return 'hdr';
     }
     return 'sdr';

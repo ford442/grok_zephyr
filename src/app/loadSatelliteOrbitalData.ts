@@ -1,4 +1,9 @@
-import { resolveCustomTLEUrl, acquireCustomTLEUrl, formatEpochAge, formatTLEEpoch } from '@/data/TLESource.js';
+import {
+  resolveCustomTLEUrl,
+  acquireCustomTLEUrl,
+  formatEpochAge,
+  formatTLEEpoch,
+} from '@/data/TLESource.js';
 import {
   composeConstellationCatalog,
   composeProceduralCatalog,
@@ -7,7 +12,7 @@ import {
 import {
   createDefaultVisibility,
   formatGroupCountLegend,
-  readSavedConstellationSelection,
+  resolveStartupConstellationSelection,
   saveConstellationSelection,
   shouldUseMultiGroupColors,
   type ChipCatalogId,
@@ -156,7 +161,8 @@ export async function loadSatelliteOrbitalData(rt: AppRuntime): Promise<string> 
     const merged: MergedCatalog = {
       tles: result.tles,
       segments: result.tles.length > 0 ? [{ tles: result.tles, groupId: 1 }] : [],
-      groupCounts: result.tles.length > 0 ? new Map([[1, result.tles.length]]) : new Map(),
+      groupCounts:
+        result.tles.length > 0 ? new Map([[1, result.tles.length]]) : new Map<number, number>(),
       meta: {
         catalogs: [result.meta],
         epoch: result.meta.epoch,
@@ -166,8 +172,11 @@ export async function loadSatelliteOrbitalData(rt: AppRuntime): Promise<string> 
     return applyMergedCatalog(rt, merged, enabledIds, false);
   }
 
-  const enabledIds = readSavedConstellationSelection();
-  const merged = await composeConstellationCatalog(enabledIds);
+  const enabledIds = resolveStartupConstellationSelection();
+  const merged =
+    enabledIds.length > 0
+      ? await composeConstellationCatalog(enabledIds)
+      : composeProceduralCatalog();
   return applyMergedCatalog(rt, merged, enabledIds, false);
 }
 
@@ -194,20 +203,14 @@ export function toggleConstellationGroup(rt: AppRuntime, groupId: number, visibl
   rt.webglRenderer?.setGroupVisibility(groupId, visible);
 }
 
-/** @deprecated Use applyConstellationSelection instead. */
-export async function switchTLECatalog(
-  rt: AppRuntime,
-  catalogId: ChipCatalogId,
-): Promise<string> {
-  return applyConstellationSelection(rt, [catalogId]);
-}
-
 export function formatTleHudEpoch(meta: { epoch: Date | null } | null): string {
   if (!meta?.epoch) return '—';
   return `${formatTLEEpoch(meta.epoch)} (${formatEpochAge(meta.epoch)} old)`;
 }
 
-export function formatTleHudFetchAge(meta: { fetchedAt: number | null; source?: string } | null): string {
+export function formatTleHudFetchAge(
+  meta: { fetchedAt: number | null; source?: string } | null,
+): string {
   if (!meta) return '—';
   if (meta.fetchedAt === null) return 'bundled file';
   const age = formatEpochAge(new Date(meta.fetchedAt));

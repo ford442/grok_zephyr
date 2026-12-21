@@ -72,7 +72,10 @@ export async function loadEmscriptenModule<T>(
       receiveInstance: (instance: WebAssembly.Instance) => void,
     ) => {
       void (
-        WebAssembly.instantiate(wasmBinary, imports) as unknown as Promise<WebAssembly.WebAssemblyInstantiatedSource>
+        WebAssembly.instantiate(
+          wasmBinary,
+          imports,
+        ) as unknown as Promise<WebAssembly.WebAssemblyInstantiatedSource>
       ).then((result) => {
         receiveInstance(result.instance);
       });

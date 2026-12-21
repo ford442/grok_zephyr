@@ -28,8 +28,13 @@ function createPng(width: number, height: number): PngImage {
 export const BASELINES_DIR = join(__dirname, 'baselines');
 export const DIFFS_DIR = join(__dirname, 'diffs');
 
-/** Shared harness params for deterministic WebGL captures. */
-export const HARNESS_QUERY = 'renderer=webgl&sats=30000&seed=42&demo=0&simTime=180&timescale=0';
+/**
+ * Shared harness params for deterministic WebGL captures. `tle=none` keeps the
+ * seeded procedural fleet: without it the app loads the live Starlink catalog,
+ * which makes every frame depend on the network and on the date.
+ */
+export const HARNESS_QUERY =
+  'renderer=webgl&tle=none&sats=30000&seed=42&demo=0&simTime=180&timescale=0';
 
 export interface ImageMetrics {
   meanLuminance: number;
@@ -111,19 +116,38 @@ export function saveBaselineArtifacts(name: string, png: PngImage, bands: Metric
   writeFileSync(join(BASELINES_DIR, `${name}.json`), `${JSON.stringify(bands, null, 2)}\n`);
 }
 
-export function assertMetricBands(metrics: ImageMetrics, bands: MetricBands): void {
+/** Save the frame a failed case actually rendered, next to any diff image. */
+export function saveActualPng(caseName: string, png: PngImage): string {
+  mkdirSync(DIFFS_DIR, { recursive: true });
+  const path = join(DIFFS_DIR, `${caseName}-actual.png`);
+  writeFileSync(path, pngSync.write(png));
+  return path;
+}
+
+/**
+ * Check luminance metrics against the baseline sidecar. With `actual`, a
+ * failure also writes the captured frame to `diffs/` so CI uploads it — the
+ * metric check runs before the pixel diff, which would otherwise leave
+ * nothing to look at.
+ */
+export function assertMetricBands(
+  metrics: ImageMetrics,
+  bands: MetricBands,
+  actual?: { name: string; png: PngImage },
+): void {
   const [lumMin, lumMax] = bands.meanLuminance;
   const [brightMin, brightMax] = bands.brightRatio;
+  let problem: string | null = null;
   if (metrics.meanLuminance < lumMin || metrics.meanLuminance > lumMax) {
-    throw new Error(
-      `meanLuminance ${metrics.meanLuminance.toFixed(5)} outside [${lumMin}, ${lumMax}]`,
-    );
+    problem = `meanLuminance ${metrics.meanLuminance.toFixed(5)} outside [${lumMin}, ${lumMax}]`;
+  } else if (metrics.brightRatio < brightMin || metrics.brightRatio > brightMax) {
+    problem = `brightRatio ${metrics.brightRatio.toFixed(5)} outside [${brightMin}, ${brightMax}]`;
   }
-  if (metrics.brightRatio < brightMin || metrics.brightRatio > brightMax) {
-    throw new Error(
-      `brightRatio ${metrics.brightRatio.toFixed(5)} outside [${brightMin}, ${brightMax}]`,
-    );
+  if (problem === null) return;
+  if (actual) {
+    problem += ` — actual: ${saveActualPng(actual.name, actual.png)}`;
   }
+  throw new Error(problem);
 }
 
 export interface CompareResult {
@@ -163,6 +187,7 @@ export function compareToBaseline(
   const ratio = mismatched / (actual.width * actual.height);
   if (ratio > maxDiffRatio) {
     const diffPath = saveDiffPng(caseName, diff);
+    saveActualPng(caseName, actual);
     throw new Error(
       `Pixel diff ratio ${(ratio * 100).toFixed(2)}% exceeds ${(maxDiffRatio * 100).toFixed(2)}% — diff: ${diffPath}`,
     );

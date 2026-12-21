@@ -11,13 +11,13 @@ meaning. `BrushController.test.ts` asserts the HUD copy stays that way.
 
 ## URL
 
-| Param | Meaning |
-| --- | --- |
-| `?brush=0\|1` | Enable the brush. Default off. |
+| Param                           | Meaning                                           |
+| ------------------------------- | ------------------------------------------------- |
+| `?brush=0\|1`                   | Enable the brush. Default off.                    |
 | `?brushMode=point\|spray\|ring` | Brush mode (`plane-ring` is accepted for `ring`). |
-| `?brushKm=<n>` | Radius in km, clamped to 50–2000. Default 400. |
-| `?brushFade=<s>` | Fade after release, clamped to 2–5 s. Default 3. |
-| `?brushColor=rrggbb` | Paint colour. Default `39c8ff`. |
+| `?brushKm=<n>`                  | Radius in km, clamped to 50–2000. Default 400.    |
+| `?brushFade=<s>`                | Fade after release, clamped to 2–5 s. Default 3.  |
+| `?brushColor=rrggbb`            | Paint colour. Default `39c8ff`.                   |
 
 Off by default, forced off on `low` quality and on mobile below `cinematic`
 (same rule as ISL and close approaches, and the user's choice survives the
@@ -44,11 +44,11 @@ reliably.
 
 ## Modes
 
-| Mode | Weight per satellite |
-| --- | --- |
-| Point | `(1 − (d/r)²)²` for distance `d` to the stamp centre, 0 beyond `r`. |
-| Spray | Point, but only where a per-frame hash of the satellite index is below 0.2, so holding the brush accumulates sparkle. |
-| Ring | The same kernel on the distance to a plane through the hit point, half-width `max(20 km, 0.2 r)`. The plane contains the picked satellite's velocity, so it follows that satellite's orbital plane around the Earth; before the pick resolves it uses the camera up vector instead. |
+| Mode  | Weight per satellite                                                                                                                                                                                                                                                                |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Point | `(1 − (d/r)²)²` for distance `d` to the stamp centre, 0 beyond `r`.                                                                                                                                                                                                                 |
+| Spray | Point, but only where a per-frame hash of the satellite index is below 0.2, so holding the brush accumulates sparkle.                                                                                                                                                               |
+| Ring  | The same kernel on the distance to a plane through the hit point, half-width `max(20 km, 0.2 r)`. The plane contains the picked satellite's velocity, so it follows that satellite's orbital plane around the Earth; before the pick resolves it uses the camera up vector instead. |
 
 A fast drag is split into up to 8 stamps per frame, spaced about half a radius apart.
 
@@ -58,13 +58,13 @@ Paint lives in the **high 16 bits** of the packed animation scratch
 (`animScratch`, one u32 per satellite). Sky Strips (`plans/SKY_STRIPS.md`) own
 the low 16, so a stroke and a strip pattern show at the same time:
 
-| Bits | Owner | Contents |
-|---|---|---|
-| 31..24 | Light Brush | intensity, a8 (linear 1/255 decay) |
-| 23..16 | Light Brush | colour, RGB332 |
-| 15..8 | Sky Strips | intensity, a8 |
-| 7..0 | Sky Strips | colour, RGB332 |
-| all 32 | Smile V2 | whole words; not dispatched while either half is in use |
+| Bits   | Owner       | Contents                                                |
+| ------ | ----------- | ------------------------------------------------------- |
+| 31..24 | Light Brush | intensity, a8 (linear 1/255 decay)                      |
+| 23..16 | Light Brush | colour, RGB332                                          |
+| 15..8  | Sky Strips  | intensity, a8                                           |
+| 7..0   | Sky Strips  | colour, RGB332                                          |
+| all 32 | Smile V2    | whole words; not dispatched while either half is in use |
 
 Each half is `(a8 << 8) | rgb332` and is exactly 0 when its alpha is 0. Every
 writer reads the word and writes back only its own half. The shared layout is
@@ -114,7 +114,7 @@ layout. Change both together.
 
 ## Visual golden
 
-`tests/visual/webgpu-offscreen.spec.ts` › *Light Brush* captures God View at
+`tests/visual/webgpu-offscreen.spec.ts` › _Light Brush_ captures God View at
 `sats=16384` with a stroke held at screen centre, and checks that `?brush=1`
 stays off on the `low` preset. Like the other WebGPU offscreen cases, the capture
 is black under headless SwiftShader, so the image comparison only means

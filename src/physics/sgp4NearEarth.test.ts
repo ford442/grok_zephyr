@@ -59,7 +59,9 @@ describe('near-earth SGP4 GPU kernel (CPU mirror) vs Vallado WASM', () => {
   });
 
   function packAt(baseSimSec: number): Float32Array {
-    const packed = new Float32Array(SGP4_GPU_HEADER_FLOATS + tles.length * SGP4_GPU_FLOATS_PER_SLOT);
+    const packed = new Float32Array(
+      SGP4_GPU_HEADER_FLOATS + tles.length * SGP4_GPU_FLOATS_PER_SLOT,
+    );
     writeSgp4GpuHeader(packed, baseSimSec, tles.length);
     tles.forEach((tle, k) => {
       const el = sgp4MeanElementsFromSatrec(twoline2satrec(tle.line1, tle.line2));
@@ -102,13 +104,30 @@ describe('near-earth SGP4 GPU kernel (CPU mirror) vs Vallado WASM', () => {
       const ref = engine.propagateBatchEx(simEpochMs + simSec * 1000, 0, 5);
       for (let k = 0; k < 5; k++) {
         const o = SGP4_GPU_HEADER_FLOATS + k * SGP4_GPU_FLOATS_PER_SLOT;
-        const init = sgp4NearEarthInit(packed[o], packed[o + 1], packed[o + 2], packed[o + 3], packed[o + 8], packed[o + 9]);
+        const init = sgp4NearEarthInit(
+          packed[o],
+          packed[o + 1],
+          packed[o + 2],
+          packed[o + 3],
+          packed[o + 8],
+          packed[o + 9],
+        );
         const f32Init = Object.fromEntries(
           Object.entries(init).map(([key, v]) => [key, typeof v === 'number' ? f(v) : v]),
         ) as typeof init;
-        const p = sgp4NearEarthPosition(f32Init, packed[o + 4], packed[o + 5], packed[o + 6], packed[o + 7], f(simSec / 60))!;
+        const p = sgp4NearEarthPosition(
+          f32Init,
+          packed[o + 4],
+          packed[o + 5],
+          packed[o + 6],
+          packed[o + 7],
+          f(simSec / 60),
+        )!;
         const b = k * 6;
-        worst = Math.max(worst, Math.hypot(p[0] - ref.eci[b], p[1] - ref.eci[b + 1], p[2] - ref.eci[b + 2]));
+        worst = Math.max(
+          worst,
+          Math.hypot(p[0] - ref.eci[b], p[1] - ref.eci[b + 1], p[2] - ref.eci[b + 2]),
+        );
       }
     }
     expect(worst).toBeLessThan(0.1);
@@ -125,8 +144,8 @@ describe('near-earth SGP4 GPU kernel (CPU mirror) vs Vallado WASM', () => {
   });
 
   it('fits the compact buffer well inside the Pascal cap', () => {
-    expect((SGP4_GPU_HEADER_FLOATS + SGP4_GPU_CAPACITY * SGP4_GPU_FLOATS_PER_SLOT) * 4).toBeLessThan(
-      1024 * 1024,
-    );
+    expect(
+      (SGP4_GPU_HEADER_FLOATS + SGP4_GPU_CAPACITY * SGP4_GPU_FLOATS_PER_SLOT) * 4,
+    ).toBeLessThan(1024 * 1024);
   });
 });

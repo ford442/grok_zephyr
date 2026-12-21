@@ -35,7 +35,9 @@ function angleDeg(a: readonly number[], b: readonly number[]): number {
 
 function loadCommittedCatalog(): StarCatalog {
   const bytes = readFileSync(new URL(`../../public/${SKY_CATALOG_ASSET}`, import.meta.url));
-  return decodeStarCatalog(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  return decodeStarCatalog(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+  );
 }
 
 /**
@@ -57,7 +59,8 @@ function findNearest(catalog: StarCatalog, dir: V3): { index: number; sepDeg: nu
   let bestDot = -2;
   for (let i = 0; i < catalog.count; i++) {
     const o = i * 4;
-    const dot = catalog.data[o] * dir[0] + catalog.data[o + 1] * dir[1] + catalog.data[o + 2] * dir[2];
+    const dot =
+      catalog.data[o] * dir[0] + catalog.data[o + 1] * dir[1] + catalog.data[o + 2] * dir[2];
     if (dot > bestDot) {
       bestDot = dot;
       best = i;
@@ -90,7 +93,12 @@ describe('parseSkyMode', () => {
 });
 
 describe('decodeStarCatalog', () => {
-  const header = (magic: number, version: number, count: number, extraBytes: number): ArrayBuffer => {
+  const header = (
+    magic: number,
+    version: number,
+    count: number,
+    extraBytes: number,
+  ): ArrayBuffer => {
     const ab = new ArrayBuffer(16 + extraBytes);
     const dv = new DataView(ab);
     dv.setUint32(0, magic, true);
@@ -139,7 +147,9 @@ describe('committed Hipparcos catalog', () => {
       prev = s.mag;
     }
     // Sirius is the brightest star in the sky.
-    expect(angleDeg(catalogStar(catalog, 0).dir, radec(NAMED.sirius.ra, NAMED.sirius.dec))).toBeLessThan(0.05);
+    expect(
+      angleDeg(catalogStar(catalog, 0).dir, radec(NAMED.sirius.ra, NAMED.sirius.dec)),
+    ).toBeLessThan(0.05);
   });
 
   it.each(Object.entries(NAMED))('places %s at its J2000 position and magnitude', (_name, star) => {
@@ -164,7 +174,11 @@ describe('projectStarToNdc', () => {
     // Camera on the +X axis at 720 km altitude looking at Alnilam, celestial north up.
     const eye: V3 = [7091, 0, 0];
     const alnilam = starDir('alnilam');
-    const target: V3 = [eye[0] + alnilam[0] * 1e5, eye[1] + alnilam[1] * 1e5, eye[2] + alnilam[2] * 1e5];
+    const target: V3 = [
+      eye[0] + alnilam[0] * 1e5,
+      eye[1] + alnilam[1] * 1e5,
+      eye[2] + alnilam[2] * 1e5,
+    ];
     const vp = camera(eye, target, [0, 0, 1]);
 
     const mid = projectStarToNdc(alnilam, vp, IDENTITY)!;
@@ -212,9 +226,17 @@ describe('projectStarToNdc', () => {
   it('applies the frame matrix: TEME-of-date shifts stars by ~0.37° in 2026', () => {
     const eye: V3 = [7091, 0, 0];
     const alnilam = starDir('alnilam');
-    const target: V3 = [eye[0] + alnilam[0] * 1e5, eye[1] + alnilam[1] * 1e5, eye[2] + alnilam[2] * 1e5];
+    const target: V3 = [
+      eye[0] + alnilam[0] * 1e5,
+      eye[1] + alnilam[1] * 1e5,
+      eye[2] + alnilam[2] * 1e5,
+    ];
     const vp = camera(eye, target, [0, 0, 1]);
-    const frame = skyFrameMatrix({ sunMode: 'art', gcrfRequested: false, utcMs: Date.UTC(2026, 9, 5) });
+    const frame = skyFrameMatrix({
+      sunMode: 'art',
+      gcrfRequested: false,
+      utcMs: Date.UTC(2026, 9, 5),
+    });
     expect(frame).toEqual(gcrfToTemeMatrix(unixMsToJulianDate(Date.UTC(2026, 9, 5))));
     const moved = mat3MulVec(frame, alnilam);
     const shift = angleDeg(moved, alnilam);
@@ -252,7 +274,12 @@ describe('isStarOccludedByEarth', () => {
 
 describe('packSkyCatalogSettings', () => {
   it('lays out frame rows, limit, gain, size, count and flags for the WGSL struct', () => {
-    const ab = packSkyCatalogSettings({ frame: IDENTITY, count: 8874, magLimit: 6.5, enabled: true });
+    const ab = packSkyCatalogSettings({
+      frame: IDENTITY,
+      count: 8874,
+      magLimit: 6.5,
+      enabled: true,
+    });
     expect(ab.byteLength).toBe(SKY_CATALOG_SETTINGS_BYTE_SIZE);
     const f = new Float32Array(ab);
     const u = new Uint32Array(ab);
@@ -261,7 +288,9 @@ describe('packSkyCatalogSettings', () => {
     expect([f[8], f[9], f[10]]).toEqual([0, 0, 1]);
     expect(f[11]).toBeGreaterThan(0);
     expect([u[12], u[13]]).toEqual([8874, 1]);
-    const off = new Uint32Array(packSkyCatalogSettings({ frame: IDENTITY, count: 8874, magLimit: 6.5, enabled: false }));
+    const off = new Uint32Array(
+      packSkyCatalogSettings({ frame: IDENTITY, count: 8874, magLimit: 6.5, enabled: false }),
+    );
     expect([off[12], off[13]]).toEqual([0, 0]);
   });
 });
@@ -285,7 +314,9 @@ describe('ICRS_TO_LEGACY_GALACTIC', () => {
   it('matches the transposed WGSL literal', () => {
     const wgsl = readFileSync(new URL('../shaders/render/stars.wgsl', import.meta.url), 'utf8');
     const block = wgsl.slice(wgsl.indexOf('const ICRS_TO_LEGACY_GALACTIC'));
-    const nums = [...block.slice(0, block.indexOf(');')).matchAll(/-?\d+\.\d+/g)].map((m) => Number(m[0]));
+    const nums = [...block.slice(0, block.indexOf(');')).matchAll(/-?\d+\.\d+/g)].map((m) =>
+      Number(m[0]),
+    );
     const m = ICRS_TO_LEGACY_GALACTIC;
     expect(nums).toEqual([m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
   });

@@ -34,12 +34,6 @@ export function getSimWorkerClient(): SimWorkerClient {
   return sharedClient;
 }
 
-/** Reset singleton — tests only. */
-export function resetSimWorkerClientForTests(): void {
-  sharedClient?.terminate();
-  sharedClient = null;
-}
-
 export class SimWorkerClient {
   private readonly worker: Worker | null;
   private readonly useMainThread: boolean;

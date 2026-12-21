@@ -9,12 +9,15 @@ export function setupSatelliteAtlasControl(rt: AppRuntime): void {
     atlasButton.setAttribute('aria-pressed', String(loaded));
     atlasStatus.textContent = unavailable
       ? 'Atlas: unavailable — using procedural colors'
-      : loaded ? 'Atlas: population — ground track (sphere)' : 'Atlas: off';
+      : loaded
+        ? 'Atlas: population — ground track (sphere)'
+        : 'Atlas: off';
   };
   const initiallyLoaded = rt.pipeline.isSatelliteAtlasLoaded();
   showAtlas(
     initiallyLoaded,
-    new URLSearchParams(location.search).get('atlas')?.toLowerCase() === 'population' && !initiallyLoaded,
+    new URLSearchParams(location.search).get('atlas')?.toLowerCase() === 'population' &&
+      !initiallyLoaded,
   );
   atlasButton.disabled = false;
   atlasButton.onclick = async () => {

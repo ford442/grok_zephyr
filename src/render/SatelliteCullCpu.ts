@@ -21,7 +21,10 @@ export function billboardRadiusKm(
   const isMoonView = (viewMode & 0xffff) === 4;
   const moonScale = isMoonView ? MOON_BILLBOARD_SCALE : 1.0;
   const shellSize = shellSizeScale(shellIdx);
-  return Math.min(60, Math.max(0.4, (1200 / Math.max(dist, 50)) * moonScale * shellSize * groundScale));
+  return Math.min(
+    60,
+    Math.max(0.4, (1200 / Math.max(dist, 50)) * moonScale * shellSize * groundScale),
+  );
 }
 
 export function sphereInFrustum(
@@ -96,7 +99,8 @@ export function isSatelliteVisibleCpu(input: SatelliteCullInput): boolean {
   if (dist >= maxVisibleDist) return false;
 
   const shellIdx = Math.floor(input.satIdx / 349525);
-  const radius = billboardRadiusKm(dist, shellIdx, input.viewMode, input.isGroundView) + CULLING.FRUSTUM_MARGIN;
+  const radius =
+    billboardRadiusKm(dist, shellIdx, input.viewMode, input.isGroundView) + CULLING.FRUSTUM_MARGIN;
   if (!sphereInFrustum(wp, radius, input.frustum)) return false;
 
   if (needsHorizonCull(input.viewMode, input.isGroundView) && !isAboveHorizon(wp, cam)) {

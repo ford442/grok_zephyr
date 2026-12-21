@@ -20,7 +20,9 @@ describe('frameCount', () => {
     expect(() => frameCount({ fps: -30, durationSec: 10 })).toThrow(/fps/);
     expect(() => frameCount({ fps: Number.NaN, durationSec: 10 })).toThrow(/fps/);
     expect(() => frameCount({ fps: 60, durationSec: 0 })).toThrow(/durationSec/);
-    expect(() => frameCount({ fps: 60, durationSec: Number.POSITIVE_INFINITY })).toThrow(/durationSec/);
+    expect(() => frameCount({ fps: 60, durationSec: Number.POSITIVE_INFINITY })).toThrow(
+      /durationSec/,
+    );
   });
 });
 
@@ -58,7 +60,12 @@ describe('scheduleFrame', () => {
   });
 
   it('advances sim time by exactly one frame interval', () => {
-    const scaled = { fps: 60, durationSec: 10, startSimTimeSec: 1000, simSecondsPerOutputSecond: 60 };
+    const scaled = {
+      fps: 60,
+      durationSec: 10,
+      startSimTimeSec: 1000,
+      simSecondsPerOutputSecond: 60,
+    };
     expect(scheduleFrame(scaled, 0).simTimeSec).toBe(1000);
     // 60 sim-seconds per output second, at 60fps => exactly 1 sim-second/frame.
     expect(scheduleFrame(scaled, 1).simTimeSec).toBeCloseTo(1001, 9);

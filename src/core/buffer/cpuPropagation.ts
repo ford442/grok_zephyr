@@ -27,11 +27,7 @@ export function calculateCpuSatellitePosition(
   if (options.inactive) {
     return [1e8, 1e8, 1e8];
   }
-  if (
-    options.physicsMode === PHYSICS_MODE.SGP4 &&
-    options.realismEnabled &&
-    options.gpuSgp4Data
-  ) {
+  if (options.physicsMode === PHYSICS_MODE.SGP4 && options.realismEnabled && options.gpuSgp4Data) {
     const p = propagateSgp4GpuSlot(options.gpuSgp4Data, index, time);
     if (p) return p;
   }

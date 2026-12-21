@@ -220,9 +220,7 @@ export function setupCallbacks(rt: AppRuntime): void {
     const isLoaded = enabled.includes(catalogId);
 
     if (shiftKey) {
-      const next = isLoaded
-        ? enabled.filter((id) => id !== catalogId)
-        : [...enabled, catalogId];
+      const next = isLoaded ? enabled.filter((id) => id !== catalogId) : [...enabled, catalogId];
       void applyConstellationSelection(rt, next.length > 0 ? next : []);
       return;
     }
@@ -402,9 +400,7 @@ function setupSatelliteSearch(rt: AppRuntime): void {
           ? ` · NORAD ${identity.noradId}`
           : '';
       const group =
-        identity?.groupLabel && identity.groupLabel !== 'Walker'
-          ? ` · ${identity.groupLabel}`
-          : '';
+        identity?.groupLabel && identity.groupLabel !== 'Walker' ? ` · ${identity.groupLabel}` : '';
       li.textContent = `${identity?.name ?? `SAT #${index}`}${group}${norad}`;
       li.addEventListener('mousedown', (e) => {
         e.preventDefault();

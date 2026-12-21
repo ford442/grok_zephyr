@@ -4,12 +4,12 @@ Thin cyan/white **fiber** links along the orbital shell. Separate from ground-pr
 
 ## Budget
 
-| Item | Size |
-| --- | --- |
-| Max links | **131,072** (128k) |
-| Buffer | 128k × 32 B = **4 MiB** |
-| Emitters | ≤ 65,536 sats × 2 directed edges |
-| Dispatch | 1,024 workgroups × 64 threads |
+| Item      | Size                             |
+| --------- | -------------------------------- |
+| Max links | **131,072** (128k)               |
+| Buffer    | 128k × 32 B = **4 MiB**          |
+| Emitters  | ≤ 65,536 sats × 2 directed edges |
+| Dispatch  | 1,024 workgroups × 64 threads    |
 
 Quality **high** default density 0.35 → about **~45k** surviving hash-kept links. The GPU still reserves the full 4 MiB.
 

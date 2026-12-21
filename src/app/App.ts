@@ -20,6 +20,7 @@ import { PerformanceGovernor } from '@/core/PerformanceGovernor.js';
 import type { ChipCatalogId } from '@/data/ConstellationGroups.js';
 import type { TLEData } from '@/types/index.js';
 import type { AppRuntime } from '@/app/AppRuntime.js';
+import type { SunLightingMode } from '@/physics/sun.js';
 import { SatelliteCatalog } from '@/data/SatelliteCatalog.js';
 import { pickAndSelectAtScreen, pickSatelliteAtScreen } from '@/app/SatelliteSelection.js';
 import { BrushController } from '@/app/BrushController.js';
@@ -203,7 +204,7 @@ export class App implements AppRuntime {
     setRealismModeImpl(this, enabled);
   }
 
-  setSunLightingMode(mode: import('@/physics/sun.js').SunLightingMode): void {
+  setSunLightingMode(mode: SunLightingMode): void {
     setSunLightingModeImpl(this, mode);
   }
 

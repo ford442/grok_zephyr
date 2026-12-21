@@ -166,7 +166,8 @@ export function syncTransportUi(
     state.elements.simPlayPauseButton.classList.toggle('active', !clock.isPaused());
   }
 
-  const rateButtons = state.elements.timeControls?.querySelectorAll<HTMLButtonElement>('.sim-rate-btn');
+  const rateButtons =
+    state.elements.timeControls?.querySelectorAll<HTMLButtonElement>('.sim-rate-btn');
   rateButtons?.forEach((btn) => {
     const rate = Number(btn.dataset.rate ?? '0');
     btn.classList.toggle('active', clock.rate === rate);

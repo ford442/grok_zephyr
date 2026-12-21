@@ -27,7 +27,12 @@ export interface Sdp4WasmModule {
     startIndex: number,
     count: number,
   ): number;
-  _sdp4_propagate_batch_keplerian(unixMs: number, out: number, startIndex: number, count: number): number;
+  _sdp4_propagate_batch_keplerian(
+    unixMs: number,
+    out: number,
+    startIndex: number,
+    count: number,
+  ): number;
   _sdp4_propagate_epochs(
     unixMsPtr: number,
     epochCount: number,
@@ -52,7 +57,10 @@ export class Sdp4WasmEngine {
     try {
       return new Sdp4WasmEngine(await loadEmscriptenModule<Sdp4WasmModule>('sdp4', options));
     } catch (error) {
-      console.warn('[Sdp4WasmEngine] sdp4.wasm load failed; deep space stays on scalar Vallado:', error);
+      console.warn(
+        '[Sdp4WasmEngine] sdp4.wasm load failed; deep space stays on scalar Vallado:',
+        error,
+      );
       return null;
     }
   }
@@ -89,13 +97,20 @@ export class Sdp4WasmEngine {
   }
 
   /** count × 6 floats (TEME km, km/s) plus Vallado error codes, for deep records [start, start + count). */
-  propagateBatchEx(unixMs: number, start: number, count: number): { eci: Float32Array; errors: Int32Array } {
+  propagateBatchEx(
+    unixMs: number,
+    start: number,
+    count: number,
+  ): { eci: Float32Array; errors: Int32Array } {
     const limit = Math.min(count, Math.max(0, this.records - start));
     if (limit <= 0) return { eci: new Float32Array(0), errors: new Int32Array(0) };
     const ptr = this.mod._malloc(limit * 6 * 4);
     const errPtr = this.mod._malloc(limit * 4);
     try {
-      const written = Math.max(0, this.mod._sdp4_propagate_batch_ex(unixMs, ptr, errPtr, start, limit));
+      const written = Math.max(
+        0,
+        this.mod._sdp4_propagate_batch_ex(unixMs, ptr, errPtr, start, limit),
+      );
       return {
         eci: this.mod.HEAPF32.slice(ptr >> 2, (ptr >> 2) + written * 6),
         errors: this.mod.HEAP32.slice(errPtr >> 2, (errPtr >> 2) + written),
@@ -112,7 +127,10 @@ export class Sdp4WasmEngine {
     if (limit <= 0) return new Float32Array(0);
     const ptr = this.mod._malloc(limit * 8 * 4);
     try {
-      const written = Math.max(0, this.mod._sdp4_propagate_batch_keplerian(unixMs, ptr, start, limit));
+      const written = Math.max(
+        0,
+        this.mod._sdp4_propagate_batch_keplerian(unixMs, ptr, start, limit),
+      );
       return this.mod.HEAPF32.slice(ptr >> 2, (ptr >> 2) + written * 8);
     } finally {
       this.mod._free(ptr);

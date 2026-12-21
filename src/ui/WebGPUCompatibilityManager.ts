@@ -44,7 +44,10 @@ export class WebGPUCompatibilityManager {
    * Detect browser and provide detailed compatibility information
    */
   /** Enabled vs missing optional features for support overlays / logs. */
-  static describeOptionalFeatures(enabled: readonly string[], missing: readonly string[]): string[] {
+  static describeOptionalFeatures(
+    enabled: readonly string[],
+    missing: readonly string[],
+  ): string[] {
     const lines: string[] = [];
     for (const name of enabled) lines.push(`${name}: enabled`);
     for (const name of missing) lines.push(`${name}: missing (fallback)`);

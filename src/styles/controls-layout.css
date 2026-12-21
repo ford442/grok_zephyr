@@ -16,19 +16,28 @@
 
 /* The group titles, notes and read-outs were 9–10px. 11px is the floor. */
 :is(
-    .group-label,
-    .pattern-label,
-    .anim-label,
-    .physics-label,
-    .time-label,
-    .quality-label,
-    .capture-label
-  ) {
+  .group-label,
+  .pattern-label,
+  .anim-label,
+  .physics-label,
+  .time-label,
+  .quality-label,
+  .capture-label
+) {
   font-size: var(--hud-font-small);
   letter-spacing: 1.4px;
 }
 
-:is(.capture-note, .catalog-meta, .tuning-row, .exposure-row, .capture-toggle, #captureStatus, #audioStatus, .hint) {
+:is(
+  .capture-note,
+  .catalog-meta,
+  .tuning-row,
+  .exposure-row,
+  .capture-toggle,
+  #captureStatus,
+  #audioStatus,
+  .hint
+) {
   font-size: var(--hud-font-small);
 }
 

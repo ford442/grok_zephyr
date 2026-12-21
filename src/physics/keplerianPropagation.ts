@@ -29,7 +29,10 @@ export function solveKepler(meanAnomaly: number, eccentricity: number, iteration
 }
 
 /** Propagate osculating elements to an ECI position at simulation time `t` (seconds). */
-export function propagateKeplerian(elements: KeplerianElements, t: number): [number, number, number] {
+export function propagateKeplerian(
+  elements: KeplerianElements,
+  t: number,
+): [number, number, number] {
   const { a, e, inc, raan, argp, M0, n } = elements;
   const M = M0 + n * t;
   const E = solveKepler(M, e);

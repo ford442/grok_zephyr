@@ -34,7 +34,10 @@ import { calculateSatelliteBufferBudget } from '@/core/buffer/BufferAllocator.js
 import { mat4frustum, mat4lookAt, mat4mul, mat4persp } from '@/utils/math.js';
 
 const WGSL = readFileSync(new URL('../shaders/compute/brush.wgsl', import.meta.url), 'utf8');
-const SAT_WGSL = readFileSync(new URL('../shaders/render/satellites.wgsl', import.meta.url), 'utf8');
+const SAT_WGSL = readFileSync(
+  new URL('../shaders/render/satellites.wgsl', import.meta.url),
+  'utf8',
+);
 
 function wgslConst(name: string): number {
   const m = new RegExp(`const ${name}: (?:u32|f32) = ([0-9.]+)u?;`).exec(WGSL);
@@ -173,7 +176,8 @@ describe('compose', () => {
   it('still decays to exactly 0 with strips off', () => {
     const clock = new PaintDecayClock();
     let word = composePaint(0, 0, 255, blue);
-    for (let f = 0; f < 600 && word !== 0; f++) word = composePaint(word, clock.advance(1 / 60, 3), 0, blue);
+    for (let f = 0; f < 600 && word !== 0; f++)
+      word = composePaint(word, clock.advance(1 / 60, 3), 0, blue);
     expect(word).toBe(0);
   });
 
@@ -217,12 +221,30 @@ describe('spray hash', () => {
 
 describe('paintFrame (CPU reference of one dispatch)', () => {
   const positions = new Float32Array([
-    6921, 0, 0, 1, // 0: at the stamp centre
-    6921, 200, 0, 1, // 1: half radius
-    6921, 399, 0, 1, // 2: just inside the edge
-    6921, 600, 0, 1, // 3: outside
-    0, 0, 0, 1, // 4: not launched (zero position)
-    6921, 0, 0, -1, // 5: decayed flag
+    6921,
+    0,
+    0,
+    1, // 0: at the stamp centre
+    6921,
+    200,
+    0,
+    1, // 1: half radius
+    6921,
+    399,
+    0,
+    1, // 2: just inside the edge
+    6921,
+    600,
+    0,
+    1, // 3: outside
+    0,
+    0,
+    0,
+    1, // 4: not launched (zero position)
+    6921,
+    0,
+    0,
+    -1, // 5: decayed flag
   ]);
   const rgb = paintRgbFromCss('#39c8ff');
 
@@ -275,9 +297,18 @@ describe('paintFrame (CPU reference of one dispatch)', () => {
 
   it('ring mode lights the plane band regardless of distance to the centre', () => {
     const ring = new Float32Array([
-      -6921, 0, 0, 1, // far side of the Earth, in the z=0 plane
-      0, 6921, 5, 1, // in the band
-      0, 0, 6921, 1, // on the axis, far out of plane
+      -6921,
+      0,
+      0,
+      1, // far side of the Earth, in the z=0 plane
+      0,
+      6921,
+      5,
+      1, // in the band
+      0,
+      0,
+      6921,
+      1, // on the axis, far out of plane
     ]);
     const paint = new Uint32Array(3);
     paintFrame(ring, paint, 3, {
@@ -323,7 +354,11 @@ describe('pointer ray → shell', () => {
 
     // Every NDC point must reproject to itself through the forward matrices.
     const vp = mat4mul(proj, view);
-    for (const [nx, ny] of [[0.1, 0], [-0.12, 0.1], [0.05, -0.2]] as const) {
+    for (const [nx, ny] of [
+      [0.1, 0],
+      [-0.12, 0.1],
+      [0.05, -0.2],
+    ] as const) {
       const p = rayShellHit(eye, screenRayDirection(view, proj, nx, ny)!)!;
       const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
       expect((vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w).toBeCloseTo(nx, 4);
@@ -338,7 +373,10 @@ describe('pointer ray → shell', () => {
     const view = mat4lookAt(eye, [0, 0, 0], [0, 0, 1]);
     const proj = mat4frustum(-8, 4, -5, 6, 10, 1_000_000);
     const vp = mat4mul(proj, view);
-    for (const [nx, ny] of [[0, 0], [0.2, -0.1]] as const) {
+    for (const [nx, ny] of [
+      [0, 0],
+      [0.2, -0.1],
+    ] as const) {
       const p = rayShellHit(eye, screenRayDirection(view, proj, nx, ny)!)!;
       const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
       expect((vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w).toBeCloseTo(nx, 4);
@@ -401,7 +439,9 @@ describe('GPU mirror', () => {
   });
 
   it('reads paint from the packed animation scratch in the satellite shader', () => {
-    expect(SAT_WGSL).toContain('@group(0) @binding(8) var<storage, read> anim_scratch : array<u32>;');
+    expect(SAT_WGSL).toContain(
+      '@group(0) @binding(8) var<storage, read> anim_scratch : array<u32>;',
+    );
     expect(WGSL).toContain('var<storage, read_write> paint : array<u32>;');
   });
 

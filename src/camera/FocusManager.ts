@@ -107,11 +107,7 @@ export class FocusManager {
   }
 
   /** Highlight + inspector without changing camera mode. */
-  showSelection(
-    selection: FocusSelection,
-    catalog: SatelliteCatalog,
-    simTime: number,
-  ): void {
+  showSelection(selection: FocusSelection, catalog: SatelliteCatalog, simTime: number): void {
     this.selectedIndex = selection.index;
     this.catalog = catalog;
     this.catalogSimTime = simTime;
@@ -372,7 +368,7 @@ export class FocusManager {
         ${
           this.buffers.getSgp4Status
             ? (() => {
-                const status = this.buffers.getSgp4Status!(index);
+                const status = this.buffers.getSgp4Status(index);
                 const sgp4Text =
                   status.error !== null
                     ? `SGP4 ${sgp4ErrorLabel(status.error)}`

@@ -20,24 +20,24 @@ Standing among the constellation via WebXR. **Stage 3 presents the WebGPU frame 
 
 The button's state:
 
-| Renderer | `XRGPUBinding` | Button |
-|----------|----------------|--------|
-| WebGPU | present, xrCompatible adapter | enabled (WebGPU stereo) |
-| WebGPU | missing, `?xr=0`, or selected adapter is not XR-compatible | disabled, with a tooltip that points at `?renderer=webgl` |
-| WebGL | any | enabled (WebGL stereo, Stage 2) |
+| Renderer | `XRGPUBinding`                                             | Button                                                    |
+| -------- | ---------------------------------------------------------- | --------------------------------------------------------- |
+| WebGPU   | present, xrCompatible adapter                              | enabled (WebGPU stereo)                                   |
+| WebGPU   | missing, `?xr=0`, or selected adapter is not XR-compatible | disabled, with a tooltip that points at `?renderer=webgl` |
+| WebGL    | any                                                        | enabled (WebGL stereo, Stage 2)                           |
 
 ## Comfort anchors (no smooth locomotion)
 
 Snap points only, to avoid locomotion sickness. These work the same on both backends:
 
-| Input | Action |
-|-------|--------|
-| Controller trigger / button 0–1 | Cycle to next anchor |
-| `[` / `PageUp` | Previous anchor |
-| `]` / `PageDown` | Next anchor |
-| `1` | Horizon 720 km |
-| `2` | GEO overview (~42,164 km radius) |
-| `3` | Ground station (active station if set, else default ground) |
+| Input                           | Action                                                      |
+| ------------------------------- | ----------------------------------------------------------- |
+| Controller trigger / button 0–1 | Cycle to next anchor                                        |
+| `[` / `PageUp`                  | Previous anchor                                             |
+| `]` / `PageDown`                | Next anchor                                                 |
+| `1`                             | Horizon 720 km                                              |
+| `2`                             | GEO overview (~42,164 km radius)                            |
+| `3`                             | Ground station (active station if set, else default ground) |
 
 Snaps blend over ~0.4 s.
 
@@ -63,7 +63,7 @@ Snaps blend over ~0.4 s.
      - view-independent compute (orbital, beams, ISL, conjunctions) runs once
      - per eye: frustum cull → scene → bloom → composite into `subImage.colorTexture.createView(subImage.getViewDescriptor())` at `subImage.viewport`
   4. Side-by-side layouts load and scissor rather than clear, so one eye doesn't wipe the other.
-  5. Anything a second pass in the same encoder must see reset has to be reset *inside* the encoder. The cull counters are zeroed with `encoder.clearBuffer`, not `queue.writeBuffer`, so each eye's compaction starts at 0.
+  5. Anything a second pass in the same encoder must see reset has to be reset _inside_ the encoder. The cull counters are zeroed with `encoder.clearBuffer`, not `queue.writeBuffer`, so each eye's compaction starts at 0.
 - **Shared targets:** HDR, depth and bloom targets are resized once to the eye viewport and reused for each eye in turn. WebGPU has no multiview.
 - **Composite format:** XR uses a composite pipeline variant per layer format (`RenderPipeline.getCompositePipelineForFormat`). The WGSL override `output_encoding` forces SDR output: gamma-encoded for a `unorm` layer, linear for an `-srgb` layer.
 - **XR quality:**

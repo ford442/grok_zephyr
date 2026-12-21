@@ -12,7 +12,10 @@ export function bindSimClock(rt: AppRuntime): void {
   });
 }
 
-export function applySimClockFromUrl(rt: AppRuntime, search: string = window.location.search): void {
+export function applySimClockFromUrl(
+  rt: AppRuntime,
+  search: string = window.location.search,
+): void {
   const clock = rt.simulation.clock;
   const { simUtcMs, rate } = parseSimClockUrl(search);
 

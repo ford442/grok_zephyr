@@ -8,7 +8,11 @@ import {
 } from '@/physics/index.js';
 import type { OrbitalDataStore } from './OrbitalDataStore.js';
 import { sgp4GpuBufferBytes } from '@/core/buffer/BufferAllocator.js';
-import { SGP4_GPU_CAPACITY, SGP4_GPU_REBASE_SIM_SEC, writeSgp4GpuHeader } from '@/physics/sgp4NearEarth.js';
+import {
+  SGP4_GPU_CAPACITY,
+  SGP4_GPU_REBASE_SIM_SEC,
+  writeSgp4GpuHeader,
+} from '@/physics/sgp4NearEarth.js';
 import type { Sgp4PropagationClassCounts } from '@/physics/TlePropagator.js';
 
 /** Re-anchor SGP4 elements every N simulation seconds. */
@@ -121,14 +125,10 @@ export class Sgp4ReanchorService {
 
   packGpuSgp4(baseSimSec: number): void {
     const dest = this.gpuSgp4Data;
-    const capacity = Math.min(
-      SGP4_GPU_CAPACITY,
-      (dest.length / 4 - 1) / 3,
-    );
+    const capacity = Math.min(SGP4_GPU_CAPACITY, (dest.length / 4 - 1) / 3);
     const slots = this.propagator?.packGpuSgp4Slots ? Math.min(this.tleRealCount, capacity) : 0;
     const baseUnixMs = this.simEpochMs + baseSimSec * 1000;
-    const valid =
-      slots > 0 ? this.propagator!.packGpuSgp4Slots!(dest, 0, baseUnixMs, 0, slots) : 0;
+    const valid = slots > 0 ? this.propagator!.packGpuSgp4Slots!(dest, 0, baseUnixMs, 0, slots) : 0;
     writeSgp4GpuHeader(dest, baseSimSec, slots);
     this.gpuSgp4Slots = valid;
     this.gpuSgp4Classes = this.propagator?.propagationClassCounts?.() ?? {

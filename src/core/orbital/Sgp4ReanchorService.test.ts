@@ -16,7 +16,7 @@ function fakeState(): KeplerianState {
 function fakePropagator(calls: number[]): KeplerianBatchPropagator {
   return {
     load: (tles) => tles.length,
-    initWasm: async () => undefined,
+    initWasm: () => Promise.resolve(),
     applyKeplerianBatch(_dateMs, start, count, write) {
       calls.push(count);
       for (let i = 0; i < count; i++) {
@@ -82,7 +82,13 @@ describe('Sgp4ReanchorService', () => {
     const store = new OrbitalDataStore(64);
     const sgp4 = new Sgp4ReanchorService(store);
     const el = {
-      no: 0.0654, ecco: 0.001, inclo: 0.93, nodeo: 1, argpo: 2, mo: 3, bstar: 1e-4,
+      no: 0.0654,
+      ecco: 0.001,
+      inclo: 0.93,
+      nodeo: 1,
+      argpo: 2,
+      mo: 3,
+      bstar: 1e-4,
       epochJd: 2460666.5,
     };
     // Slot 1 is deep space: the packer zeros it and leaves it out of the count.

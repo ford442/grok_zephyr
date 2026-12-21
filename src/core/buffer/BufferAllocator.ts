@@ -138,20 +138,34 @@ export function sgp4GpuBufferBytes(numSats: number): number {
   return (SGP4_GPU_HEADER_FLOATS + slots * SGP4_GPU_FLOATS_PER_SLOT) * 4;
 }
 
-export function logBufferBudget(numSats: number, total: number, breakdown: Record<string, number>): void {
+export function logBufferBudget(
+  numSats: number,
+  total: number,
+  breakdown: Record<string, number>,
+): void {
   const mb = (n: number) => (n / 1024 / 1024).toFixed(2);
   console.log(`[Buffer Size Debug] Breakdown for ${numSats.toLocaleString()} satellites:`);
-  console.log(`  Position:   ${mb(breakdown.position)} MB (${numSats} × 16 bytes${breakdown.position > numSats * 16 ? ' × 2, ping-pong' : ''})`);
+  console.log(
+    `  Position:   ${mb(breakdown.position)} MB (${numSats} × 16 bytes${breakdown.position > numSats * 16 ? ' × 2, ping-pong' : ''})`,
+  );
   console.log(`  Elements:   ${mb(breakdown.elements)} MB (${numSats} × 16 bytes)`);
   console.log(`  Extended:   ${mb(breakdown.extended)} MB (${numSats} × 32 bytes, COMPACT)`);
   console.log(`  Colors:     ${mb(breakdown.colors)} MB (${numSats} × 4 bytes)`);
-  console.log(`  AnimScratch: ${mb(breakdown.animScratch)} MB (${numSats} × ${ANIM_SCRATCH_BYTES_PER_SAT} bytes, rgba8)`);
+  console.log(
+    `  AnimScratch: ${mb(breakdown.animScratch)} MB (${numSats} × ${ANIM_SCRATCH_BYTES_PER_SAT} bytes, rgba8)`,
+  );
   console.log(`  Beams:      ${mb(breakdown.beams)} MB (${MAX_BEAMS} × 32 bytes)`);
-  console.log(`  Trails:     ${mb(breakdown.trails)} MB ${breakdown.trails > 1024 ? `(${TRAIL_MAX_TRACKED_SATS} tracked × ${TRAIL_HISTORY_FRAMES} frames + ribbon output)` : '(off — cinematic only)'}`);
+  console.log(
+    `  Trails:     ${mb(breakdown.trails)} MB ${breakdown.trails > 1024 ? `(${TRAIL_MAX_TRACKED_SATS} tracked × ${TRAIL_HISTORY_FRAMES} frames + ribbon output)` : '(off — cinematic only)'}`,
+  );
   console.log(`  Group IDs:  ${mb(breakdown.groupIds)} MB`);
   console.log(`  ISL links:  ${mb(breakdown.isl)} MB (${MAX_ISL_LINKS} × 32 bytes)`);
-  console.log(`  ActiveFrom: ${mb(breakdown.activeFrom)} MB (${Math.ceil(numSats / 2)} × 4 bytes, packed u16)`);
-  console.log(`  SGP4 GPU:   ${(breakdown.sgp4 / 1024).toFixed(2)} KB (near-earth TLE slots, mode 3)`);
+  console.log(
+    `  ActiveFrom: ${mb(breakdown.activeFrom)} MB (${Math.ceil(numSats / 2)} × 4 bytes, packed u16)`,
+  );
+  console.log(
+    `  SGP4 GPU:   ${(breakdown.sgp4 / 1024).toFixed(2)} KB (near-earth TLE slots, mode 3)`,
+  );
   console.log(`  Uniforms:   ${(breakdown.uniforms / 1024).toFixed(2)} KB`);
   console.log(`  TOTAL:      ${mb(total)} MB`);
   console.log(`  LIMIT:      128.00 MB (Pascal safe limit)`);
@@ -172,7 +186,9 @@ export function assertBufferBudget(totalBytes: number): void {
       `[Buffer Safety] WARNING: Buffer size (${(totalBytes / 1024 / 1024).toFixed(2)} MB) is within ${margin} MB of the 128 MB limit`,
     );
   }
-  console.log(`[Buffer Safety] Total allocated: ${(totalBytes / 1024 / 1024).toFixed(2)} MB — OK ✓`);
+  console.log(
+    `[Buffer Safety] Total allocated: ${(totalBytes / 1024 / 1024).toFixed(2)} MB — OK ✓`,
+  );
 }
 
 /** Byte offsets into the 48-byte TrailUni uniform (must match trailExpand.wgsl / orbital.wgsl). */
@@ -287,7 +303,10 @@ export function allocateSatelliteBuffers(
   ppU32[3] = 0;
   context.writeBuffer(patternParams, patternParamsData);
 
-  const colors = context.createBuffer(numSats * 4, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
+  const colors = context.createBuffer(
+    numSats * 4,
+    GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  );
   const colorData = new Uint32Array(numSats);
   colorData.fill(0xffffffff);
   context.writeBuffer(colors, colorData);

@@ -10,17 +10,17 @@ The simulation renders a real-time light show with RGB beam projections from sat
 
 ## Technology Stack
 
-| Component        | Technology                                                                   |
-| ---------------- | ---------------------------------------------------------------------------- |
-| Graphics API     | WebGPU                                                                       |
-| Shading Language | WGSL (WebGPU Shading Language)                                               |
-| Frontend         | TypeScript 5.9+                                                              |
-| Build Tool       | Vite 5.0+                                                                    |
-| Math Utilities   | Custom column-major matrix implementation                                    |
+| Component        | Technology                                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Graphics API     | WebGPU                                                                                                           |
+| Shading Language | WGSL (WebGPU Shading Language)                                                                                   |
+| Frontend         | TypeScript 5.9+                                                                                                  |
+| Build Tool       | Vite 5.0+                                                                                                        |
+| Math Utilities   | Custom column-major matrix implementation                                                                        |
 | Physics          | satellite.js 5.0+ (fallback) + Vallado SGP4 WASM (`native/` → `public/sgp4.wasm`, deep space `public/sdp4.wasm`) |
-| Package Manager  | npm                                                                          |
-| Deployment       | Python 3 + Paramiko (SFTP)                                                   |
-| Testing          | Vitest (`npm run test`) with initial coverage for math + TLE parsing         |
+| Package Manager  | npm                                                                                                              |
+| Deployment       | Python 3 + Paramiko (SFTP)                                                                                       |
+| Testing          | Vitest (`npm run test`) with initial coverage for math + TLE parsing                                             |
 
 ## Project Structure
 
@@ -534,7 +534,7 @@ runs in the GLSL vertex shader (the "simplified compute fallback" for
 motion blur, DoF, and Keplerian/J2 physics (WebGL stays on circular shells). Full details, the WGSL→GLSL uniform mapping,
 and WebGL→WebGPU porting notes are in **`docs/WEBGL_FALLBACK.md`**.
 
-WebGL module layout: `src/webgl/{rendererSelection,glUtils,shaders,WebGLRenderer,WebGLDebug,SatellitePickerGL}.ts`.
+WebGL module layout: `src/webgl/{rendererSelection,glUtils,shaders,WebGLRenderer,WebGLDebug}.ts`.
 Integration points in `src/app/App.ts` and `src/app/bootWebGL.ts`.
 
 ## WASM SGP4 Engine
@@ -556,9 +556,11 @@ The project uses **Vitest** (Node environment) with colocated `*.test.ts` files.
 WebGL2 (`?renderer=webgl`) remains the high-coverage visual suite. WebGPU offscreen goldens (`?capture=offscreen`, `webgpu-offscreen.spec.ts`) cover a horizon + god-view frame at `sats=16384`. Presentation/`getCurrentTexture` device-loss in the cloud VM is environmental — see the Cursor Cloud notes below.
 
 **Math & Utilities:**
+
 - `src/utils/math.test.ts` — matrix/vector operations, frustum extraction
 
 **Core:**
+
 - `src/core/OrbitalElements.test.ts` — Keplerian propagation invariants
 - `src/core/AnimationTuning.test.ts` — animation tuning profiles
 - `src/core/BeamPatternProfile.test.ts` — beam pattern data validation
@@ -568,12 +570,14 @@ WebGL2 (`?renderer=webgl`) remains the high-coverage visual suite. WebGPU offscr
 - `src/core/WebGPUErrorReporter.test.ts` — error reporter formatting
 
 **Data:**
+
 - `src/data/TLELoader.test.ts` — TLE parsing and fetch handling
 - `src/data/TLESource.test.ts` — CelesTrak URL resolution
 - `src/data/TLESource.resolve.test.ts` — TLE source resolution
 - `src/data/SatelliteCatalog.test.ts` — catalog management
 
 **Physics:**
+
 - `src/physics/Sgp4WasmEngine.test.ts` — WASM SGP4 accuracy (1e-3 km @ 24h), reject count, GCRF re-anchor
 - `src/physics/Sdp4WasmEngine.test.ts` — `sdp4.wasm` bit-exact vs scalar Vallado, load gating / fallback
 - `src/physics/sgp4NearEarth.test.ts` — GPU near-earth SGP4 mirror vs WASM (< 0.1 km @ 6h)
@@ -582,27 +586,33 @@ WebGL2 (`?renderer=webgl`) remains the high-coverage visual suite. WebGPU offscr
 - `src/physics/keplerianFromState.test.ts` — ECI to Keplerian conversion
 
 **Camera:**
+
 - `src/camera/FleetCockpit.test.ts` — Fleet POV cockpit logic
 - `src/camera/GodFraming.test.ts` — God view framing
 - `src/camera/HorizonLimb.test.ts` — horizon limb calculations
 - `src/camera/groundPresetEffects.test.ts` — ground preset effects
 
 **App:**
+
 - `src/app/SimClock.test.ts` — simulation clock
 - `src/app/SimClock.url.test.ts` — clock URL state sync
 
 **Render:**
+
 - `src/render/SkylineCity.test.ts` — city skyline rendering
 
 **Shaders:**
+
 - `src/shaders/shaderSources.test.ts` — shader source validation
 
 **WebGL:**
+
 - `src/webgl/rendererSelection.test.ts` — backend + `?sats` + `?debug` resolution
 
 **Visual regression** — `npm run test:visual` (Playwright + SwiftShader, golden PNGs under `tests/visual/baselines/`)
 
 **Harness:**
+
 - `src/visualHarness.test.ts` — Playwright harness URL param parsing
 
 ## Deployment
@@ -647,7 +657,7 @@ https://your-host/?tle=active       # All active satellites (~8,000+)
 https://your-host/?tle=https://example.com/my-satellites.tle
 ```
 
-Without `?tle=`, the default procedural Walker constellation is used.
+Without `?tle=`, the saved constellation chip selection loads (default: Starlink, fetched live from CelesTrak with the bundled sample as fallback), padded with procedural Walker satellites. `?tle=none` (or `off` / `procedural`) boots the procedural Walker fleet alone and fetches nothing — the visual harness uses it so captures do not depend on the network or the date.
 
 ### Supported CelesTrak Shorthands
 

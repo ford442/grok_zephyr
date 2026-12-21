@@ -92,7 +92,12 @@ export function projectionFromXrFov(
   const m00 = xrProjection[0];
   const m11 = xrProjection[5];
   // Guard degenerate / infinite projections.
-  if (!Number.isFinite(m00) || !Number.isFinite(m11) || Math.abs(m00) < 1e-8 || Math.abs(m11) < 1e-8) {
+  if (
+    !Number.isFinite(m00) ||
+    !Number.isFinite(m11) ||
+    Math.abs(m00) < 1e-8 ||
+    Math.abs(m11) < 1e-8
+  ) {
     return mat4persp((70 * Math.PI) / 180, 1, nearKm, farKm);
   }
   const offsetX = Number.isFinite(xrProjection[8]) ? xrProjection[8] : 0;
@@ -111,14 +116,7 @@ export function projectionFromXrFov(
     return mat4persp(fovY, aspect > 1e-4 ? aspect : 1, nearKm, farKm);
   }
 
-  return mat4frustum(
-    left * nearKm,
-    right * nearKm,
-    bottom * nearKm,
-    top * nearKm,
-    nearKm,
-    farKm,
-  );
+  return mat4frustum(left * nearKm, right * nearKm, bottom * nearKm, top * nearKm, nearKm, farKm);
 }
 
 export interface XrEyePoseInput {

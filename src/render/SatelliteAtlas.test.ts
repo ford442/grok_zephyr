@@ -31,7 +31,9 @@ describe('satellite atlas', () => {
     const off = await loadSatelliteAtlas(context, 'off');
     expect(fetch).not.toHaveBeenCalled();
     expect(off.loaded).toBe(false);
-    expect(createTexture).toHaveBeenLastCalledWith(expect.objectContaining({ size: [1, 1], format: 'rgba8unorm' }));
+    expect(createTexture).toHaveBeenLastCalledWith(
+      expect.objectContaining({ size: [1, 1], format: 'rgba8unorm' }),
+    );
     const failed = await loadSatelliteAtlas(context, 'population');
     expect(fetch).toHaveBeenCalledOnce();
     expect(failed.loaded).toBe(false);
@@ -45,7 +47,10 @@ describe('satellite atlas', () => {
   it('uploads the plate as RGBA8 and rejects oversized images', async () => {
     vi.stubGlobal('window', { location: { href: 'https://example.test/' } });
     vi.stubGlobal('GPUTextureUsage', { TEXTURE_BINDING: 1, COPY_DST: 2, RENDER_ATTACHMENT: 4 });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob()) }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob()) }),
+    );
     const close = vi.fn();
     const image = { width: 1024, height: 512, close };
     vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(image));
@@ -60,7 +65,9 @@ describe('satellite atlas', () => {
     } as unknown as WebGPUContext;
     const loaded = await loadSatelliteAtlas(context, 'population');
     expect(loaded.loaded).toBe(true);
-    expect(createTexture).toHaveBeenLastCalledWith(expect.objectContaining({ size: [1024, 512], format: 'rgba8unorm' }));
+    expect(createTexture).toHaveBeenLastCalledWith(
+      expect.objectContaining({ size: [1024, 512], format: 'rgba8unorm' }),
+    );
     expect(copyExternalImageToTexture).toHaveBeenCalledOnce();
     expect(close).toHaveBeenCalledOnce();
     image.width = 1025;
@@ -77,14 +84,22 @@ describe('satellite atlas', () => {
 
   it('does not upload or create a placeholder after a pending load is cancelled', async () => {
     vi.stubGlobal('window', { location: { href: 'https://example.test/' } });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob()) }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob()) }),
+    );
     const close = vi.fn();
-    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 1024, height: 512, close }));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 1024, height: 512, close }),
+    );
     const createTexture = vi.fn();
     const context = {
       getDevice: () => ({ createSampler: () => ({}), createTexture }),
     } as unknown as WebGPUContext;
-    await expect(loadSatelliteAtlas(context, 'population', () => false)).rejects.toThrow('cancelled');
+    await expect(loadSatelliteAtlas(context, 'population', () => false)).rejects.toThrow(
+      'cancelled',
+    );
     expect(close).toHaveBeenCalledOnce();
     expect(createTexture).not.toHaveBeenCalled();
   });
@@ -102,7 +117,10 @@ describe('satellite atlas', () => {
 
   it('describes a painted spherical visualization, not a live measurement', () => {
     const html = readFileSync('index.html', 'utf8');
-    const section = /<section id="atlas-controls"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+    // Collapse whitespace: the formatter may wrap the copy across lines.
+    const section = (
+      /<section id="atlas-controls"[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
+    ).replace(/\s+/g, ' ');
     expect(section).toContain('Ground track (sphere)');
     expect(section).toContain('not population data');
     expect(section).not.toMatch(/measured emissions|GDP|live demographic feed/i);

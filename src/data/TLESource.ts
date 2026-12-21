@@ -117,7 +117,10 @@ export function deriveCatalogEpoch(tles: TLEData[]): Date | null {
 
 export function formatTLEEpoch(epoch: Date | null): string {
   if (!epoch) return '—';
-  return epoch.toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC');
+  return epoch
+    .toISOString()
+    .replace('T', ' ')
+    .replace(/\.\d{3}Z$/, ' UTC');
 }
 
 export function formatDataAge(fetchedAt: number | null, now = Date.now()): string {
@@ -316,7 +319,10 @@ async function acquireNetworkCatalog(
     };
   } catch (err) {
     sessionFetchedGroups.add(cacheKey);
-    console.warn(`[GrokZephyr] TLE network fetch failed for ${catalogId}, using bundled sample:`, err);
+    console.warn(
+      `[GrokZephyr] TLE network fetch failed for ${catalogId}, using bundled sample:`,
+      err,
+    );
     const fallback = await acquireBundledCatalog(catalogId);
     return {
       ...fallback,
@@ -380,17 +386,6 @@ export function saveCatalogId(catalogId: TLECatalogId): void {
   }
 }
 
-export function formatCatalogOptionLabel(
-  def: TLECatalogDef,
-  meta?: Pick<TLECatalogMeta, 'objectCount' | 'fetchedAt'> | null,
-): string {
-  if (!meta || meta.objectCount <= 0) {
-    return def.label;
-  }
-  const age = formatDataAge(meta.fetchedAt);
-  return `${def.label} (${meta.objectCount.toLocaleString()} · ${age})`;
-}
-
 /** Reset session fetch tracking — intended for tests only. */
 export function resetTLESessionCacheForTests(): void {
   sessionFetchedGroups.clear();
@@ -443,22 +438,4 @@ export function resolveActiveCatalogId(search: string = window.location.search):
     }
   }
   return readSavedCatalogId();
-}
-
-/** @deprecated Use resolveActiveCatalogId + acquireTLECatalog instead. */
-export function getTLESource(search: string = window.location.search): string | null {
-  const custom = resolveCustomTLEUrl(search);
-  if (custom) return custom;
-
-  const catalogId = resolveActiveCatalogId(search);
-  if (catalogId === 'sample') {
-    return BUNDLED_TLE_PATH;
-  }
-
-  const group = CELESTRAK_GROUPS[catalogId] ?? catalogId;
-  return celestrakUrl(group);
-}
-
-export function resolveTLESource(params: URLSearchParams): string | null {
-  return getTLESource(`?${params.toString()}`);
 }

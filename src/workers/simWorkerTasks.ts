@@ -35,10 +35,7 @@ function detachUint32Buffer(data: Uint32Array): ArrayBuffer {
   return copy.buffer;
 }
 
-export function taskGenerateElements(
-  numSatellites: number,
-  seed?: number,
-): OrbitalElementsResult {
+export function taskGenerateElements(numSatellites: number, seed?: number): OrbitalElementsResult {
   const orbital = new OrbitalElements(numSatellites);
   orbital.generate(seed);
   const groupIds = new Uint32Array(numSatellites);

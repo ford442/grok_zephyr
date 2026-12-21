@@ -143,7 +143,8 @@ export function argumentOfLatitude(pos: Vec3Tuple, raan: number, inc: number): n
 
 /** Per-satellite draw in [0, 1) for one sparkle bucket. 24 bits so f32 holds it. */
 export function sparkleHash(satIndex: number, seed: number, bucket: number): number {
-  const mixed = (satIndex ^ Math.imul(seed >>> 0, 0x9e3779b9) ^ Math.imul(bucket >>> 0, 0x85ebca6b)) >>> 0;
+  const mixed =
+    (satIndex ^ Math.imul(seed >>> 0, 0x9e3779b9) ^ Math.imul(bucket >>> 0, 0x85ebca6b)) >>> 0;
   return (hashU32(mixed) >>> 8) / 16777216;
 }
 
@@ -228,9 +229,10 @@ export function stripsFrame(
     const z = positions[i * 4 + 2];
     const w = positions[i * 4 + 3];
     const active = w >= 0 && (x !== 0 || y !== 0 || z !== 0);
-    const half = active && frame.mode !== StripsMode.CLEAR
-      ? stripsHalf(frame, stripsSample(frame, i, [x, y, z], elements[i * 4], elements[i * 4 + 1]))
-      : 0;
+    const half =
+      active && frame.mode !== StripsMode.CLEAR
+        ? stripsHalf(frame, stripsSample(frame, i, [x, y, z], elements[i * 4], elements[i * 4 + 1]))
+        : 0;
     scratch[i] = animWithHalf(scratch[i], ANIM_SCRATCH_STRIPS_SHIFT, half);
   }
 }

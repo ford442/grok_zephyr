@@ -29,7 +29,12 @@ export interface Sgp4WasmModule {
     startIndex: number,
     count: number,
   ): number;
-  _sgp4_propagate_batch_keplerian?(unixMs: number, out: number, startIndex: number, count: number): number;
+  _sgp4_propagate_batch_keplerian?(
+    unixMs: number,
+    out: number,
+    startIndex: number,
+    count: number,
+  ): number;
   _sgp4_pack_gpu_elements?(
     baseUnixMs: number,
     out: number,
@@ -261,7 +266,10 @@ export class Sgp4WasmEngine {
       if (this.deep && written > 0) {
         this.mergeDeepState(unixMs, startIndex, written, buffer, errors);
       }
-      return { eci: buffer.subarray(0, copyFloats), errors: errors.subarray(0, Math.max(0, written)) };
+      return {
+        eci: buffer.subarray(0, copyFloats),
+        errors: errors.subarray(0, Math.max(0, written)),
+      };
     } finally {
       this.mod._free(ptr);
       if (errPtr) this.mod._free(errPtr);

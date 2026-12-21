@@ -7,7 +7,7 @@ import {
 import {
   createDefaultVisibility,
   formatGroupCountLegend,
-  readSavedConstellationSelection,
+  resolveStartupConstellationSelection,
   shouldUseMultiGroupColors,
 } from '@/data/ConstellationGroups.js';
 import { getSimWorkerClient } from '@/workers/SimWorkerClient.js';
@@ -53,7 +53,7 @@ export async function bootWebGL(
 
   const harness = parseVisualHarnessParams();
   const customUrl = resolveCustomTLEUrl();
-  const enabledIds = readSavedConstellationSelection();
+  const enabledIds = resolveStartupConstellationSelection();
   const merged = customUrl
     ? await (async () => {
         const result = await acquireCustomTLEUrl(customUrl);

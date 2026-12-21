@@ -10,7 +10,10 @@ function destroyBuffer(buffer: GPUBuffer | null | undefined, deviceLost: boolean
   buffer.destroy();
 }
 
-function destroyOptional(resource: { destroy?: () => void } | null | undefined, deviceLost: boolean): void {
+function destroyOptional(
+  resource: { destroy?: () => void } | null | undefined,
+  deviceLost: boolean,
+): void {
   if (!resource || deviceLost) return;
   resource.destroy?.();
 }

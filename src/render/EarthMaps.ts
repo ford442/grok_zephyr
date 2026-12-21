@@ -67,10 +67,7 @@ export function earthMapTierForQuality(quality: QualityLevel): EarthMapTier {
  * for the procedural fallback — without disturbing `?earth=0|1`, which is the
  * unrelated GMST rotation switch (see docs/FRAMES.md).
  */
-export function parseEarthMapTier(
-  search: string,
-  quality: QualityLevel,
-): EarthMapTier {
+export function parseEarthMapTier(search: string, quality: QualityLevel): EarthMapTier {
   const params = new URLSearchParams(search);
   if (params.get('earth')?.toLowerCase() === 'proc') return 'off';
 

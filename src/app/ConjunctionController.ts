@@ -15,7 +15,6 @@ import { calculateSatelliteBufferBudget } from '@/core/buffer/BufferAllocator.js
 import { qualityForcesOverlaysOff, type QualityLevel } from '@/core/QualityPresets.js';
 import {
   CONJUNCTION_OPTIONAL_FEATURES,
-  DEFAULT_CONJUNCTION_THRESHOLD_KM,
   MAX_CONJUNCTION_THRESHOLD_KM,
   MIN_CONJUNCTION_THRESHOLD_KM,
   conjunctionScanLimit,
@@ -173,7 +172,3 @@ export function formatConjunctionStatus(state: {
   parts.push(CONJUNCTION_APPROXIMATE_LABEL);
   return parts.join(' · ');
 }
-
-export const CONJUNCTION_DEFAULTS = {
-  thresholdKm: DEFAULT_CONJUNCTION_THRESHOLD_KM,
-};

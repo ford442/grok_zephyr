@@ -20,7 +20,12 @@
 import { CONJUNCTION_SCAN_BLOCK, conjunctionBucketCount } from '@/types/conjunction.js';
 
 /** Body-frame cell coordinate for a position, in kilometres. */
-export function cellCoord(x: number, y: number, z: number, cellKm: number): [number, number, number] {
+export function cellCoord(
+  x: number,
+  y: number,
+  z: number,
+  cellKm: number,
+): [number, number, number] {
   return [Math.floor(x / cellKm), Math.floor(y / cellKm), Math.floor(z / cellKm)];
 }
 

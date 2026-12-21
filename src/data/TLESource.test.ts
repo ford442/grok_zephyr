@@ -11,7 +11,9 @@ import {
 const SAMPLE_LINE1 = '1 44713U 19074A   24356.50000000  .00001256  00000-0  11371-3 0  9991';
 const SAMPLE_TLE = `STARLINK-1007\n${SAMPLE_LINE1}\n2 44713  53.0000  85.0000 0001000  50.0000 310.0000 15.06397611123456\n`;
 
-function mockFetchSequence(responses: Array<{ ok?: boolean; text?: string; status?: number }>): void {
+function mockFetchSequence(
+  responses: Array<{ ok?: boolean; text?: string; status?: number }>,
+): void {
   let call = 0;
   vi.stubGlobal(
     'fetch',
@@ -140,10 +142,7 @@ describe('TLESource.acquireTLECatalog', () => {
 
   it('falls back to bundled data when the network request fails', async () => {
     mockIndexedDb();
-    mockFetchSequence([
-      { ok: false, status: 503, text: '' },
-      { text: SAMPLE_TLE },
-    ]);
+    mockFetchSequence([{ ok: false, status: 503, text: '' }, { text: SAMPLE_TLE }]);
 
     const result = await acquireTLECatalog('starlink');
     expect(result.tles).toHaveLength(1);

@@ -36,19 +36,19 @@ count to show. FPS is measured in the WebGL loop itself.
 
 ## Usage
 
-| Action                  | How                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| Opt in to WebGL2 (user) | `?webgl2=1` — this page load only, **not** persisted; `?webgl2=0` forces WebGPU      |
-| Use the WebGL2 renderer | `?renderer=webgl` (CI / agents; wins over `?webgl2`)                                 |
-| Force WebGPU (default)  | `?renderer=webgpu`                                                                   |
+| Action                  | How                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Opt in to WebGL2 (user) | `?webgl2=1` — this page load only, **not** persisted; `?webgl2=0` forces WebGPU                                        |
+| Use the WebGL2 renderer | `?renderer=webgl` (CI / agents; wins over `?webgl2`)                                                                   |
+| Force WebGPU (default)  | `?renderer=webgpu`                                                                                                     |
 | Persisted choice        | `?renderer=` values are saved to `localStorage['zephyr.renderer']` and used on the next load; `?webgl2` is never saved |
-| Reduce satellite count  | `&sats=100000` (clamped to `[1, 1048576]`; default is the full constellation)        |
-| Pick a view mode        | `&mode=0..4` (0 horizon, 1 god, 2 fleet, 3 ground, 4 moon)                           |
-| Load real TLE data      | `&tle=starlink` (shared with the WebGPU path)                                        |
-| Debug flags             | `&debug=wireframe,lod,points,noearth,nostars,nobloom,nosats`                         |
-| Reject software GL      | `&glcaveat=1` — sets `failIfMajorPerformanceCaveat` (off by default so SwiftShader CI still boots) |
-| Image tuning (dev)      | `&bloomThreshold=1.8&bloomKnee=0.05&bloomIntensity=1.6&satCore=0.35&satFalloff=0.08` |
-| Disable shader floors   | `&dev=1` — sliders use the full configured range (no `max(threshold, 1.5)` clamp)    |
+| Reduce satellite count  | `&sats=100000` (clamped to `[1, 1048576]`; default is the full constellation)                                          |
+| Pick a view mode        | `&mode=0..4` (0 horizon, 1 god, 2 fleet, 3 ground, 4 moon)                                                             |
+| Load real TLE data      | `&tle=starlink` (shared with the WebGPU path)                                                                          |
+| Debug flags             | `&debug=wireframe,lod,points,noearth,nostars,nobloom,nosats`                                                           |
+| Reject software GL      | `&glcaveat=1` — sets `failIfMajorPerformanceCaveat` (off by default so SwiftShader CI still boots)                     |
+| Image tuning (dev)      | `&bloomThreshold=1.8&bloomKnee=0.05&bloomIntensity=1.6&satCore=0.35&satFalloff=0.08`                                   |
+| Disable shader floors   | `&dev=1` — sliders use the full configured range (no `max(threshold, 1.5)` clamp)                                      |
 
 Example: `http://localhost:5173/?renderer=webgl&cam=god&mode=1&sats=400000&debug=lod&bloomThreshold=1.6`
 

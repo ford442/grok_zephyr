@@ -362,7 +362,11 @@ export class TlePropagator {
   }
 
   /** Off-main-thread pack when the SGP4 worker is available. */
-  async applyPackedBatch(dateMs: number, startIndex: number, count: number): Promise<Sgp4PropagatePacked> {
+  async applyPackedBatch(
+    dateMs: number,
+    startIndex: number,
+    count: number,
+  ): Promise<Sgp4PropagatePacked> {
     if (this.worker?.isActive() && !this.rotatesToGcrf()) {
       return this.worker.propagatePacked(dateMs, startIndex, count);
     }
@@ -392,7 +396,7 @@ export class TlePropagator {
     index: number,
     utcMs: readonly number[],
   ): Array<[number, number, number] | null> {
-    const out: Array<[number, number, number] | null> = new Array(utcMs.length);
+    const out = new Array<[number, number, number] | null>(utcMs.length);
     if (this.wasmEngine && utcMs.length > 0) {
       const eci = this.wasmEngine.propagateEpochs(utcMs, index, 1);
       for (let i = 0; i < utcMs.length; i++) {
@@ -434,7 +438,10 @@ export class TlePropagator {
   private propagateStateEci(
     index: number,
     dateMs: number,
-  ): { position: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } } | null {
+  ): {
+    position: { x: number; y: number; z: number };
+    velocity: { x: number; y: number; z: number };
+  } | null {
     if (this.wasmEngine) {
       if (!this.batchScratch || this.batchScratch.length < 6) {
         this.batchScratch = new Float32Array(6);
@@ -452,7 +459,10 @@ export class TlePropagator {
   private propagateStateJs(
     index: number,
     dateMs: number,
-  ): { position: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } } | null {
+  ): {
+    position: { x: number; y: number; z: number };
+    velocity: { x: number; y: number; z: number };
+  } | null {
     const record = this.records[index];
     if (!record) return null;
 

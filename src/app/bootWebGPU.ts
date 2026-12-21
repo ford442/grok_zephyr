@@ -119,7 +119,8 @@ export async function bootWebGPU(
     onErrorReport: hooks.onErrorReport,
     // WebXR Stage 3: an XRGPUBinding can only wrap a device from an xrCompatible
     // adapter, and that is fixed at requestAdapter. `?xr=0` opts out.
-    xrCompatible: hasXrGpuBinding() && new URLSearchParams(window.location.search).get('xr') !== '0',
+    xrCompatible:
+      hasXrGpuBinding() && new URLSearchParams(window.location.search).get('xr') !== '0',
   });
   await rt.context.initialize();
 

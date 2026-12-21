@@ -76,7 +76,11 @@ export function recordTrailSamplesForCamera(
 }
 
 /** CPU fallback ribbon builder, paired with recordTrailSamplesForCamera above. */
-export function updateTrailGeometryCpu(rt: AppRuntime, simTime: number, cameraState: CameraState): void {
+export function updateTrailGeometryCpu(
+  rt: AppRuntime,
+  simTime: number,
+  cameraState: CameraState,
+): void {
   if (!rt.trailRenderer) return;
   const forward = new Float32Array([
     cameraState.target[0] - cameraState.position[0],

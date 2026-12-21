@@ -68,10 +68,7 @@ export const REQUESTED_OPTIONAL_FEATURES: readonly OptionalGpuFeature[] = [
  * `requestDevice` (see `recoverContext`) — features are frozen for the device
  * lifetime.
  */
-export const DEFERRED_OPTIONAL_FEATURES = [
-  'float32-filterable',
-  'bgra8unorm-storage',
-] as const;
+export const DEFERRED_OPTIONAL_FEATURES = ['float32-filterable', 'bgra8unorm-storage'] as const;
 
 export type DeferredGpuFeature = (typeof DEFERRED_OPTIONAL_FEATURES)[number];
 
@@ -103,10 +100,7 @@ export interface GpuCapabilityProfile {
   timestampQuery: boolean;
 }
 
-export function snapshotAdapter(
-  adapter: GPUAdapter,
-  info?: GPUAdapterInfo | undefined,
-): AdapterSnapshot {
+export function snapshotAdapter(adapter: GPUAdapter, info?: GPUAdapterInfo): AdapterSnapshot {
   const features = new Set<string>();
   adapter.features.forEach((f) => features.add(f));
   const { limits } = adapter;
@@ -227,11 +221,13 @@ export function scoreCapabilityProfile(profile: GpuCapabilityProfile): number {
   return score;
 }
 
-export function chooseAdapterCandidate<T extends {
-  preference: GPUPowerPreference;
-  snapshot: AdapterSnapshot;
-  xrCompatible?: boolean;
-}>(
+export function chooseAdapterCandidate<
+  T extends {
+    preference: GPUPowerPreference;
+    snapshot: AdapterSnapshot;
+    xrCompatible?: boolean;
+  },
+>(
   candidates: readonly T[],
   options: {
     search?: string;
@@ -257,8 +253,9 @@ export function chooseAdapterCandidate<T extends {
     }
   }
   if (best && bestXr && new URLSearchParams(options.search ?? '').get('xr') === '1') {
-    const previousStep = [...FLEET_SIZE_STEPS].reverse().find((step) => step < best.profile.fleet.count)
-      ?? best.profile.fleet.count;
+    const previousStep =
+      [...FLEET_SIZE_STEPS].reverse().find((step) => step < best.profile.fleet.count) ??
+      best.profile.fleet.count;
     if (bestXr.profile.fleet.count >= previousStep) return bestXr;
   }
   return best;
@@ -267,7 +264,9 @@ export function chooseAdapterCandidate<T extends {
 export function adapterPowerFallbackOrder(
   preferred: GPUPowerPreference = 'high-performance',
 ): GPUPowerPreference[] {
-  return preferred === 'low-power' ? ['low-power', 'high-performance'] : ['high-performance', 'low-power'];
+  return preferred === 'low-power'
+    ? ['low-power', 'high-performance']
+    : ['high-performance', 'low-power'];
 }
 
 export function formatGpuCapabilityLine(profile: GpuCapabilityProfile): string {
@@ -297,24 +296,4 @@ function shortFeatureName(name: OptionalGpuFeature): string {
     default:
       return name;
   }
-}
-
-export function formatFeatureMatrixMarkdown(): string {
-  const requested = OPTIONAL_FEATURE_CATALOG.map(
-    (row) => `| \`${row.name}\` | ${row.effect} | ${row.fallback} |`,
-  );
-  const deferred = DEFERRED_OPTIONAL_FEATURES.map(
-    (name) => `| \`${name}\` | Deferred — not requested until a runtime system binds it | — |`,
-  );
-  return [
-    '| Feature | Effect when present | Fallback |',
-    '| --- | --- | --- |',
-    ...requested,
-    '| Depth `depth32float` | Higher precision scene depth | `depth24plus` on fallback/low/small-maxDim adapters |',
-    '| HDR `rgba16float` canvas | Extended-range presentation | SDR preferred canvas format |',
-    '',
-    '| Deferred (not requested) | Why it is deferred | |',
-    '| --- | --- | --- |',
-    ...deferred,
-  ].join('\n');
 }

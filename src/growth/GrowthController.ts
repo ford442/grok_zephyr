@@ -29,8 +29,7 @@ export function rebuildGrowthSchedule(rt: AppRuntime, tles: readonly TLEData[]):
   const count = rt.buffers?.getOrbitalElementData().length
     ? Math.floor(rt.buffers.getOrbitalElementData().length / 4)
     : getActiveFleetSize();
-  const days =
-    tles.length > 0 ? buildTleSchedule(tles, count) : buildProceduralSchedule(count);
+  const days = tles.length > 0 ? buildTleSchedule(tles, count) : buildProceduralSchedule(count);
   rt.buffers?.setActiveFromDays(days);
   syncGrowthGpu(rt);
   updateGrowthHud(rt);

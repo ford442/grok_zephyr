@@ -31,7 +31,12 @@ const TRAIL_BYTES_ON =
   TRAIL_INDIRECT_BYTES +
   TRAIL_COUNTERS_BYTES;
 const TRAIL_BYTES_OFF =
-  16 + TRAIL_PARAMS_BYTES + TRAIL_VERTEX_STRIDE_FLOATS * 4 + 24 + TRAIL_INDIRECT_BYTES + TRAIL_COUNTERS_BYTES;
+  16 +
+  TRAIL_PARAMS_BYTES +
+  TRAIL_VERTEX_STRIDE_FLOATS * 4 +
+  24 +
+  TRAIL_INDIRECT_BYTES +
+  TRAIL_COUNTERS_BYTES;
 
 describe('calculateSatelliteBufferBudget', () => {
   it('fits the full total, uniforms included, under the Pascal cap at 1M (high)', () => {
@@ -49,7 +54,9 @@ describe('calculateSatelliteBufferBudget', () => {
 
   it('counts the brush and strips params uniforms and gives them no per-satellite entry', () => {
     const { breakdown } = calculateSatelliteBufferBudget(N);
-    expect(breakdown.uniforms).toBeGreaterThanOrEqual(BRUSH_PARAMS_BYTE_SIZE + STRIPS_PARAMS_BYTE_SIZE);
+    expect(breakdown.uniforms).toBeGreaterThanOrEqual(
+      BRUSH_PARAMS_BYTE_SIZE + STRIPS_PARAMS_BYTE_SIZE,
+    );
     expect(Object.keys(breakdown).some((k) => /brush|paint|strip/i.test(k))).toBe(false);
     expect(breakdown.animScratch).toBe(N * 4);
   });

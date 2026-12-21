@@ -23,10 +23,7 @@ function sampleElements(): KeplerianElements {
   };
 }
 
-function dist(
-  a: readonly [number, number, number],
-  b: readonly [number, number, number],
-): number {
+function dist(a: readonly [number, number, number], b: readonly [number, number, number]): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 

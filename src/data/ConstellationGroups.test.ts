@@ -4,6 +4,7 @@ import {
   createDefaultVisibility,
   formatGroupCountLegend,
   getGroupIdForCatalog,
+  resolveStartupConstellationSelection,
   shouldUseMultiGroupColors,
 } from '@/data/ConstellationGroups.js';
 import { composeProceduralCatalog } from '@/data/ConstellationComposer.js';
@@ -48,6 +49,19 @@ describe('ConstellationGroups', () => {
     expect(legend).toContain('Starlink 7,412');
     expect(legend).toContain('OneWeb 634');
     expect(legend).toContain('GNSS 31');
+  });
+});
+
+describe('resolveStartupConstellationSelection', () => {
+  it('boots procedural with ?tle=none, off or procedural', () => {
+    expect(resolveStartupConstellationSelection('?tle=none')).toEqual([]);
+    expect(resolveStartupConstellationSelection('?tle=OFF&seed=42')).toEqual([]);
+    expect(resolveStartupConstellationSelection('?seed=42&tle=procedural')).toEqual([]);
+  });
+
+  it('falls back to the saved selection (default Starlink) otherwise', () => {
+    expect(resolveStartupConstellationSelection('')).toEqual(['starlink']);
+    expect(resolveStartupConstellationSelection('?seed=42')).toEqual(['starlink']);
   });
 });
 

@@ -25,10 +25,6 @@ export function utcMsToGrowthDay(utcMs: number): number {
   return Math.max(0, Math.min(0xffff, utcMsToUnixDay(utcMs) - utcMsToUnixDay(GROWTH_DAY0_MS)));
 }
 
-export function unixDayToUtcMs(day: number): number {
-  return day * 86400000;
-}
-
 export function parseEraParam(raw: string | null | undefined): number | null {
   if (!raw) return null;
   const m = raw.trim().match(/^(\d{4})-(\d{2})$/);

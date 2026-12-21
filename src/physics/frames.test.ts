@@ -21,13 +21,14 @@ import {
 function legacyMeeusGmstRad(utcMs: number): number {
   const jd = utcMs / 86400000 + 2440587.5;
   const t = (jd - 2451545.0) / 36525;
-  const deg = 280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * t * t - t * t * t / 38710000;
-  const norm = ((deg + 180) % 360 + 360) % 360 - 180;
-  return norm * Math.PI / 180;
+  const deg =
+    280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * t * t - (t * t * t) / 38710000;
+  const norm = ((((deg + 180) % 360) + 360) % 360) - 180;
+  return (norm * Math.PI) / 180;
 }
 
 function angularDiffRad(a: number, b: number): number {
-  const d = ((a - b + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  const d = ((((a - b + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
   return Math.abs(d);
 }
 
@@ -73,7 +74,8 @@ describe('frames', () => {
 
 describe('temeToGcrfMatrix', () => {
   const angleArcsec = (a: [number, number, number], b: [number, number, number]): number =>
-    (Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180 * 3600) / Math.PI;
+    (Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180 * 3600) /
+    Math.PI;
 
   it('is orthonormal and inverted by gcrfToTemeMatrix', () => {
     const jd = unixMsToJulianDate(Date.UTC(2026, 9, 5));
@@ -86,7 +88,9 @@ describe('temeToGcrfMatrix', () => {
     // Truncated nutation + equation of equinoxes alone: tens of arcsec.
     expect(angleArcsec(x, mat3MulVec(temeToGcrfMatrix(JD_J2000), x))).toBeLessThan(40);
     // ~50.3 arcsec/yr general precession → ~0.37° by late 2026.
-    const deg2026 = angleArcsec(x, mat3MulVec(temeToGcrfMatrix(unixMsToJulianDate(Date.UTC(2026, 9, 5))), x)) / 3600;
+    const deg2026 =
+      angleArcsec(x, mat3MulVec(temeToGcrfMatrix(unixMsToJulianDate(Date.UTC(2026, 9, 5))), x)) /
+      3600;
     expect(deg2026).toBeGreaterThan(0.3);
     expect(deg2026).toBeLessThan(0.42);
   });

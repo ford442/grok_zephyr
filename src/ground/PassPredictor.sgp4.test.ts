@@ -34,7 +34,12 @@ const WINDOW_MS = 6 * 3600 * 1000;
 function bruteForcePasses(
   positionAtUtc: (utcMs: number) => [number, number, number] | null,
 ): { aosUtcMs: number; losUtcMs: number; maxUtcMs: number; maxElevationDeg: number }[] {
-  const passes: { aosUtcMs: number; losUtcMs: number; maxUtcMs: number; maxElevationDeg: number }[] = [];
+  const passes: {
+    aosUtcMs: number;
+    losUtcMs: number;
+    maxUtcMs: number;
+    maxElevationDeg: number;
+  }[] = [];
   let aos: number | null = null;
   let maxUtcMs = START;
   let maxElevationDeg = -90;
@@ -64,7 +69,8 @@ function bruteForcePasses(
 describe('predictPasses over a real SGP4 ephemeris', () => {
   const propagator = new TlePropagator();
   expect(propagator.load([ISS_TLE])).toBe(1);
-  const positionAtUtc = (utcMs: number): [number, number, number] | null => propagator.propagatePositionEci(0, utcMs);
+  const positionAtUtc = (utcMs: number): [number, number, number] | null =>
+    propagator.propagatePositionEci(0, utcMs);
 
   it('agrees with an exhaustive one-second scan well inside the one-minute budget', async () => {
     const reference = bruteForcePasses(positionAtUtc);
@@ -104,7 +110,10 @@ describe('predictPasses over a real SGP4 ephemeris', () => {
     for (const pass of passes) {
       // Crossings resolve to one second, so elevation there sits on the threshold.
       for (const utcMs of [pass.aosUtcMs, pass.losUtcMs]) {
-        expect(elevationDeg(BERLIN, positionAtUtc(utcMs)!, utcMs)).toBeCloseTo(BERLIN.minimumElevationDeg, 0);
+        expect(elevationDeg(BERLIN, positionAtUtc(utcMs)!, utcMs)).toBeCloseTo(
+          BERLIN.minimumElevationDeg,
+          0,
+        );
       }
       expect(pass.maxElevationDeg).toBeGreaterThan(BERLIN.minimumElevationDeg);
       expect(pass.maxUtcMs).toBeGreaterThanOrEqual(pass.aosUtcMs);

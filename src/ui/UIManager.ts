@@ -499,7 +499,8 @@ export class UIManager {
     // "--" alone reads as "still loading"; say that nothing is being measured.
     this.elements.fps.textContent = 'FPS      : n/a (no renderer)';
     this.elements.visible.textContent = 'Visible  : n/a (no renderer)';
-    this.elements.fps.title = this.elements.visible.title = 'No renderer is running, so nothing is measured.';
+    this.elements.fps.title = this.elements.visible.title =
+      'No renderer is running, so nothing is measured.';
     lockControlsForNoRenderer(reason);
   }
 
@@ -536,9 +537,7 @@ export class UIManager {
     this.callbacks.onSunModeChange = callback;
   }
 
-  onConstellationChipClick(
-    callback: (catalogId: ChipCatalogId, shiftKey: boolean) => void,
-  ): void {
+  onConstellationChipClick(callback: (catalogId: ChipCatalogId, shiftKey: boolean) => void): void {
     this.callbacks.onConstellationChipClick = callback;
   }
 
@@ -871,8 +870,13 @@ export class UIManager {
 
   /** Disable the controls outright where the pass cannot run (WebGL2 fallback). */
   setBrushAvailable(available: boolean): void {
-    const { brushToggleButton, brushModeSelect, brushRadiusSlider, brushFadeSlider, brushColorInput } =
-      this.elements;
+    const {
+      brushToggleButton,
+      brushModeSelect,
+      brushRadiusSlider,
+      brushFadeSlider,
+      brushColorInput,
+    } = this.elements;
     if (brushToggleButton) {
       brushToggleButton.disabled = !available;
       brushToggleButton.setAttribute('aria-disabled', available ? 'false' : 'true');
@@ -888,12 +892,14 @@ export class UIManager {
 
   setBrushRadiusKm(km: number): void {
     if (this.elements.brushRadiusSlider) this.elements.brushRadiusSlider.value = String(km);
-    if (this.elements.brushRadiusValue) this.elements.brushRadiusValue.textContent = `${Math.round(km)} km`;
+    if (this.elements.brushRadiusValue)
+      this.elements.brushRadiusValue.textContent = `${Math.round(km)} km`;
   }
 
   setBrushFadeSeconds(seconds: number): void {
     if (this.elements.brushFadeSlider) this.elements.brushFadeSlider.value = String(seconds);
-    if (this.elements.brushFadeValue) this.elements.brushFadeValue.textContent = `${seconds.toFixed(1)} s`;
+    if (this.elements.brushFadeValue)
+      this.elements.brushFadeValue.textContent = `${seconds.toFixed(1)} s`;
   }
 
   setBrushColor(css: string): void {

@@ -36,6 +36,7 @@ import type { GroundStationGuides } from '@/render/GroundStationGuides.js';
 import type { XrSessionManager } from '@/xr/XrSessionManager.js';
 import type { BrushController } from '@/app/BrushController.js';
 import type { StripsController } from '@/app/StripsController.js';
+import type { SunLightingMode } from '@/physics/sun.js';
 
 /**
  * Shared runtime dependencies and mutable application state accessed by
@@ -114,7 +115,7 @@ export interface AppRuntime {
   setAnimationPattern(mode: number): void;
   setPhysicsMode(mode: number): void;
   setRealismMode(enabled: boolean): void;
-  setSunLightingMode(mode: import('@/physics/sun.js').SunLightingMode): void;
+  setSunLightingMode(mode: SunLightingMode): void;
   applyQualityPreset(level: QualityLevel): void;
   applyExposureSettings(): void;
   applyViewTuning(time: number): void;

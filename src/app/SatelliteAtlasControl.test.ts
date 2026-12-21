@@ -9,17 +9,25 @@ it('refreshes recovery state and ignores the old pipeline’s pending toggle', a
   const button = {
     disabled: true,
     onclick: null as (() => Promise<void>) | null,
-    setAttribute: (name: string, value: string) => { attributes[name] = value; },
+    setAttribute: (name: string, value: string) => {
+      attributes[name] = value;
+    },
   };
   const status = { textContent: '' };
   vi.stubGlobal('document', {
-    getElementById: (id: string) => id === 'atlasToggle' ? button : id === 'atlasStatus' ? status : null,
+    getElementById: (id: string) =>
+      id === 'atlasToggle' ? button : id === 'atlasStatus' ? status : null,
   });
-  vi.stubGlobal('location', { search: '?atlas=population', href: 'https://example.test/?atlas=population' });
+  vi.stubGlobal('location', {
+    search: '?atlas=population',
+    href: 'https://example.test/?atlas=population',
+  });
   const replaceState = vi.fn();
   vi.stubGlobal('history', { state: null, replaceState });
   let finish!: (loaded: boolean) => void;
-  const pending = new Promise<boolean>((resolve) => { finish = resolve; });
+  const pending = new Promise<boolean>((resolve) => {
+    finish = resolve;
+  });
   const oldPipeline = { isSatelliteAtlasLoaded: () => false, setSatelliteAtlas: () => pending };
   const rt = { pipeline: oldPipeline } as unknown as AppRuntime;
   setupSatelliteAtlasControl(rt);

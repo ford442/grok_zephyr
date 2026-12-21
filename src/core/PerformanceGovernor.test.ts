@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  PerformanceGovernor,
-  QUALITY_LADDER,
-
-  type QualityChange,
-} from './PerformanceGovernor.js';
+import { PerformanceGovernor, QUALITY_LADDER, type QualityChange } from './PerformanceGovernor.js';
 import type { QualityLevel } from './QualityPresets.js';
 
 /** Frame time each quality level costs on a simulated device. */
@@ -157,10 +152,7 @@ describe('PerformanceGovernor — climbing', () => {
 
   it('climbs cautiously — measurably slower than it drops', () => {
     /** Wall-clock seconds until the governor first changes level. */
-    const timeToFirstChange = (
-      governor: PerformanceGovernor,
-      device: DeviceProfile,
-    ): number => {
+    const timeToFirstChange = (governor: PerformanceGovernor, device: DeviceProfile): number => {
       let elapsed = 0;
       let at: number | null = null;
       governor.subscribe(() => {
