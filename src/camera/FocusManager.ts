@@ -372,7 +372,7 @@ export class FocusManager {
         ${
           this.buffers.getSgp4Status
             ? (() => {
-                const status = this.buffers.getSgp4Status!(index);
+                const status = this.buffers.getSgp4Status(index);
                 const sgp4Text =
                   status.error !== null
                     ? `SGP4 ${sgp4ErrorLabel(status.error)}`

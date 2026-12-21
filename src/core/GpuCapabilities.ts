@@ -105,7 +105,7 @@ export interface GpuCapabilityProfile {
 
 export function snapshotAdapter(
   adapter: GPUAdapter,
-  info?: GPUAdapterInfo | undefined,
+  info?: GPUAdapterInfo,
 ): AdapterSnapshot {
   const features = new Set<string>();
   adapter.features.forEach((f) => features.add(f));
@@ -297,24 +297,4 @@ function shortFeatureName(name: OptionalGpuFeature): string {
     default:
       return name;
   }
-}
-
-export function formatFeatureMatrixMarkdown(): string {
-  const requested = OPTIONAL_FEATURE_CATALOG.map(
-    (row) => `| \`${row.name}\` | ${row.effect} | ${row.fallback} |`,
-  );
-  const deferred = DEFERRED_OPTIONAL_FEATURES.map(
-    (name) => `| \`${name}\` | Deferred — not requested until a runtime system binds it | — |`,
-  );
-  return [
-    '| Feature | Effect when present | Fallback |',
-    '| --- | --- | --- |',
-    ...requested,
-    '| Depth `depth32float` | Higher precision scene depth | `depth24plus` on fallback/low/small-maxDim adapters |',
-    '| HDR `rgba16float` canvas | Extended-range presentation | SDR preferred canvas format |',
-    '',
-    '| Deferred (not requested) | Why it is deferred | |',
-    '| --- | --- | --- |',
-    ...deferred,
-  ].join('\n');
 }

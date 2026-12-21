@@ -8,6 +8,13 @@ import { packTleCatalog, type TleLinePair } from './packTleCatalog.js';
 import { EXTENDED_FLOATS_PER_SATELLITE } from './extendedElements.js';
 import type { Sgp4WorkerRequest, Sgp4WorkerResponse } from './sgp4WorkerProtocol.js';
 
+/** A worker request before `request()` stamps it with an id. */
+type Sgp4WorkerRequestBody = Sgp4WorkerRequest extends infer R
+  ? R extends { id: number }
+    ? Omit<R, 'id'>
+    : never
+  : never;
+
 export interface Sgp4PropagatePacked {
   start: number;
   count: number;
@@ -136,11 +143,11 @@ export class Sgp4WorkerClient {
   }
 
   private request(
-    body: Exclude<Sgp4WorkerRequest, { id: number }> | Record<string, unknown>,
+    body: Sgp4WorkerRequestBody,
     transfer?: Transferable[],
   ): Promise<Sgp4WorkerResponse> {
     const id = this.nextId++;
-    const msg = { ...body, id } as Sgp4WorkerRequest;
+    const msg = { ...body, id };
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       if (!this.worker) {

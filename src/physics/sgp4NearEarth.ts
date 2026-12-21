@@ -25,8 +25,6 @@ export const SGP4_GPU_HEADER_FLOATS = 4;
 export const SGP4_GPU_FLOATS_PER_SLOT = 12;
 /** TLE slots that get a GPU SGP4 record; later slots stay on Keplerian re-anchor. */
 export const SGP4_GPU_CAPACITY = 16384;
-export const SGP4_GPU_BUFFER_BYTES =
-  (SGP4_GPU_HEADER_FLOATS + SGP4_GPU_CAPACITY * SGP4_GPU_FLOATS_PER_SLOT) * 4;
 /** Re-base the GPU phases once |sim_time − base| exceeds this (keeps f32 Δ small). */
 export const SGP4_GPU_REBASE_SIM_SEC = 1800;
 

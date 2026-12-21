@@ -534,7 +534,7 @@ runs in the GLSL vertex shader (the "simplified compute fallback" for
 motion blur, DoF, and Keplerian/J2 physics (WebGL stays on circular shells). Full details, the WGSL→GLSL uniform mapping,
 and WebGL→WebGPU porting notes are in **`docs/WEBGL_FALLBACK.md`**.
 
-WebGL module layout: `src/webgl/{rendererSelection,glUtils,shaders,WebGLRenderer,WebGLDebug,SatellitePickerGL}.ts`.
+WebGL module layout: `src/webgl/{rendererSelection,glUtils,shaders,WebGLRenderer,WebGLDebug}.ts`.
 Integration points in `src/app/App.ts` and `src/app/bootWebGL.ts`.
 
 ## WASM SGP4 Engine

@@ -49,11 +49,9 @@ export {
   EXTENDED_FLOATS_PER_SATELLITE,
   REALISM_FLAG_SGP4,
   REALISM_FLAG_SHELL,
-  REALISM_FLAG_SGP4_ERROR,
   sgp4ErrorFromFlag,
   sgp4ErrorLabel,
   readKeplerianExtended,
   writeKeplerianExtended,
-  writeSgp4ErrorExtended,
   writeShellExtended,
 } from './extendedElements.js';

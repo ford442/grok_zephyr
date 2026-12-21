@@ -36,7 +36,7 @@ function getAuthHeader() {
     process.exit(1);
   }
   return {
-    "Authorization": `******,
+    "Authorization": `Bearer ${token}`,
     "Accept": "application/vnd.github.v3+json",
     "Content-Type": "application/json",
   };

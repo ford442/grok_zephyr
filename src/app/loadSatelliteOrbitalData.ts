@@ -156,7 +156,7 @@ export async function loadSatelliteOrbitalData(rt: AppRuntime): Promise<string> 
     const merged: MergedCatalog = {
       tles: result.tles,
       segments: result.tles.length > 0 ? [{ tles: result.tles, groupId: 1 }] : [],
-      groupCounts: result.tles.length > 0 ? new Map([[1, result.tles.length]]) : new Map(),
+      groupCounts: result.tles.length > 0 ? new Map([[1, result.tles.length]]) : new Map<number, number>(),
       meta: {
         catalogs: [result.meta],
         epoch: result.meta.epoch,
@@ -192,14 +192,6 @@ export function toggleConstellationGroup(rt: AppRuntime, groupId: number, visibl
     rt.webglGroupVisibility[groupId] = visible;
   }
   rt.webglRenderer?.setGroupVisibility(groupId, visible);
-}
-
-/** @deprecated Use applyConstellationSelection instead. */
-export async function switchTLECatalog(
-  rt: AppRuntime,
-  catalogId: ChipCatalogId,
-): Promise<string> {
-  return applyConstellationSelection(rt, [catalogId]);
 }
 
 export function formatTleHudEpoch(meta: { epoch: Date | null } | null): string {

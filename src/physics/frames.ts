@@ -5,7 +5,6 @@
 
 export const JD_UNIX_EPOCH = 2440587.5;
 export const JD_J2000 = 2451545.0;
-export const SECONDS_PER_DAY = 86400;
 export const AU_KM = 149597870.7;
 
 export function unixMsToJulianDate(unixMs: number): number {

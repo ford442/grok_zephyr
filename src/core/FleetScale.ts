@@ -153,12 +153,3 @@ export function fleetPipelineConstants(
 ): Record<string, GPUPipelineConstantValue> {
   return { num_satellites: count };
 }
-
-export function adapterLimitsFromGpuAdapter(adapter: GPUAdapter): AdapterLimitSnapshot {
-  const limits = adapter.limits as unknown as Record<string, number>;
-  return {
-    maxStorageBufferBindingSize: limits.maxStorageBufferBindingSize,
-    maxBufferSize: limits.maxBufferSize,
-    maxComputeWorkgroupsPerDimension: limits.maxComputeWorkgroupsPerDimension,
-  };
-}

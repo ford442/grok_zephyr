@@ -13,18 +13,11 @@ import { UniformBufferWriter } from '@/shaders/uniformSchema.js';
 import { CONSTANTS } from '@/types/constants.js';
 import type { AppRuntime } from '@/app/AppRuntime.js';
 import { stationGpuState } from '@/ground/GroundStation.js';
-import { artSunPositionEci, resolveSunPosition } from '@/physics/sun.js';
+import { resolveSunPosition } from '@/physics/sun.js';
 import { earthRotationRad, type EarthRotationMode } from '@/physics/frames.js';
 import { skyFrameMatrix } from '@/render/SkyCatalog.js';
 import type { RenderPipeline } from '@/render/RenderPipeline.js';
 
-/**
- * Art-mode sun (XY-plane circle). Kept for visual-baseline compatibility.
- * Prefer `sunPositionForRuntime` when the ART/ASTRO toggle matters.
- */
-export function calculateSunPosition(simTime: number): [number, number, number] {
-  return artSunPositionEci(simTime);
-}
 
 export function sunPositionForRuntime(rt: AppRuntime): [number, number, number] {
   return resolveSunPosition({

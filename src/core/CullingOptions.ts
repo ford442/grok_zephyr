@@ -38,15 +38,6 @@ export function resolveGpuCullingEnabled(search: string = window.location.search
   return true;
 }
 
-/** Persist culling preference (debug/UI toggle). */
-export function setGpuCullingEnabled(enabled: boolean): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0');
-  } catch {
-    // ignore
-  }
-}
-
 /** Optional `?bench=cull` — cycle view modes and log GPU cull/scene timings. */
 export function resolveCullBenchmarkMode(search: string = window.location.search): boolean {
   const params = new URLSearchParams(search);

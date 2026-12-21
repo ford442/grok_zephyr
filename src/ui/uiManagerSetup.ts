@@ -7,6 +7,7 @@ import { formatTleHudFetchAge } from '@/app/loadSatelliteOrbitalData.js';
 import type { AnimationPattern } from '@/types/animation.js';
 import type { QualityLevel } from '@/core/QualityPresets.js';
 import type { TLECatalogMeta } from '@/data/TLESource.js';
+import type { SunLightingMode } from '@/physics/sun.js';
 import type { ImageTuningSettings } from '@/core/ImageTuning.js';
 import type { AnimationUIState, ExposureMode, TonemapMode, UIElements } from '@/ui/uiTypes.js';
 
@@ -16,7 +17,7 @@ export interface UIManagerSetupCallbacks {
   onAnimationChange: ((pattern: AnimationPattern) => void) | null;
   onPhysicsChange: ((mode: number) => void) | null;
   onRealismChange: ((enabled: boolean) => void) | null;
-  onSunModeChange: ((mode: import('@/physics/sun.js').SunLightingMode) => void) | null;
+  onSunModeChange: ((mode: SunLightingMode) => void) | null;
   onConstellationChipClick: ((catalogId: ChipCatalogId, shiftKey: boolean) => void) | null;
   onQualityChange: ((level: QualityLevel) => void) | null;
   onAutoQualityChange?: (() => void) | null;
@@ -57,7 +58,7 @@ export interface UIManagerSetupActions {
   setActiveAnimationButton(patternIdx: number): void;
   setActivePhysicsButton(mode: number): void;
   setActiveRealismButton(enabled: boolean): void;
-  setActiveSunButton(mode: import('@/physics/sun.js').SunLightingMode): void;
+  setActiveSunButton(mode: SunLightingMode): void;
   setActiveQualityButton(level: QualityLevel): void;
   setAutoQuality(): void;
   setAudioMuted(muted: boolean): void;

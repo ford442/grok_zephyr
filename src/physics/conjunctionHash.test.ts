@@ -251,8 +251,24 @@ describe('exclusiveScanBlocked', () => {
       const rand = lcg(n);
       const counts = new Uint32Array(n);
       for (let i = 0; i < n; i++) counts[i] = Math.floor(rand() * 5);
-      expect(exclusiveScanBlocked(counts)).toEqual(naive(counts));
+      const got = exclusiveScanBlocked(counts);
+      const want = naive(counts);
+      expect(got.length).toBe(want.length);
+      // A deep toEqual over 2^19 elements takes seconds; report the first
+      // mismatch instead so a failure still names the bucket.
+      let firstMismatch = -1;
+      for (let i = 0; i < want.length; i++) {
+        if (got[i] !== want[i]) {
+          firstMismatch = i;
+          break;
+        }
+      }
+      expect(
+        firstMismatch,
+        firstMismatch < 0 ? '' : `bucket ${firstMismatch}: ${got[firstMismatch]} != ${want[firstMismatch]}`,
+      ).toBe(-1);
     },
+    20_000,
   );
 
   it('fits the single-workgroup block-sum pass at the largest table', () => {

@@ -28,7 +28,7 @@ const GPU_CASES: GpuCase[] = [
   { name: 'webgpu-god-view', query: 'mode=1' },
 ];
 
-async function warmupAndCaptureGpu(page: import('@playwright/test').Page, warmupFrames = 45): Promise<string> {
+async function warmupAndCaptureGpu(page: Page, warmupFrames = 45): Promise<string> {
   await page.waitForFunction(() => {
     const w = window as unknown as { zephyrGPU?: { capture: () => Promise<string> } };
     return typeof w.zephyrGPU?.capture === 'function';

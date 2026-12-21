@@ -176,7 +176,7 @@ export class SkylineCity {
     const displayQuota = Math.max(18, Math.floor(candidates.length * 0.28));
     const displayRng = mulberry32(this.config.seed ^ 0x1edfacade);
     for (let rank = 0; rank < displayQuota && rank < candidates.length; rank++) {
-      const { index } = candidates[rank]!;
+      const { index } = candidates[rank];
       const o = index * BUILDING_FLOATS;
       const h = this.buildingData[o + 4];
       const width = this.buildingData[o + 2];
@@ -184,7 +184,7 @@ export class SkylineCity {
       const footprint = width * depth;
       const { roofEquip } = unpackFacadeMeta(this.buildingData[o + 7]);
 
-      let displayType: SkylineDisplayType = SKYLINE_DISPLAY.NONE;
+      let displayType: SkylineDisplayType;
       if (rank < 4) {
         displayType =
           displayRng() < 0.55 ? SKYLINE_DISPLAY.SPECTACULAR : SKYLINE_DISPLAY.LASER_SCAN;

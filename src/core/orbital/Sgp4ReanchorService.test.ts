@@ -16,7 +16,7 @@ function fakeState(): KeplerianState {
 function fakePropagator(calls: number[]): KeplerianBatchPropagator {
   return {
     load: (tles) => tles.length,
-    initWasm: async () => undefined,
+    initWasm: () => Promise.resolve(),
     applyKeplerianBatch(_dateMs, start, count, write) {
       calls.push(count);
       for (let i = 0; i < count; i++) {

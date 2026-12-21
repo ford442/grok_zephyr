@@ -100,7 +100,14 @@ export function applyVolumetricBeamPreset(
       buffers.beams,
       buffers.uniforms,
     );
-    rt.volumetricBeamRenderer.initialize(size.width, size.height);
+    const renderer = rt.volumetricBeamRenderer;
+    renderer.initialize(size.width, size.height).catch((err: unknown) => {
+      console.error('Volumetric beams: initialization failed, disabling', err);
+      if (rt.volumetricBeamRenderer === renderer) {
+        renderer.destroy();
+        rt.volumetricBeamRenderer = null;
+      }
+    });
     console.log('✨ Volumetric beams: enabled (Cinematic)');
   }
 

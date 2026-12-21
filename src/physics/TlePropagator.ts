@@ -392,7 +392,7 @@ export class TlePropagator {
     index: number,
     utcMs: readonly number[],
   ): Array<[number, number, number] | null> {
-    const out: Array<[number, number, number] | null> = new Array(utcMs.length);
+    const out = new Array<[number, number, number] | null>(utcMs.length);
     if (this.wasmEngine && utcMs.length > 0) {
       const eci = this.wasmEngine.propagateEpochs(utcMs, index, 1);
       for (let i = 0; i < utcMs.length; i++) {

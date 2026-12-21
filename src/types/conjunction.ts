@@ -34,9 +34,6 @@ export const CONJUNCTION_SCAN_BLOCK = 1024;
  */
 export const CONJUNCTION_OPTIONAL_FEATURES = ['subgroups'] as const satisfies readonly GPUFeatureName[];
 
-/** ConjunctionParams uniform. */
-export const CONJUNCTION_PARAM_BYTES = 32;
-
 export const DEFAULT_CONJUNCTION_THRESHOLD_KM = 5;
 export const MIN_CONJUNCTION_THRESHOLD_KM = 0.5;
 export const MAX_CONJUNCTION_THRESHOLD_KM = 100;

@@ -36,7 +36,7 @@ export class GroundStationGuides {
     if (options.showFootprint) {
       const radial = normalize(satellite); const satRadius = Math.hypot(...satellite);
       const angle = footprintAngularRadius(CONSTANTS.EARTH_RADIUS_KM, satRadius, station.minimumElevationDeg);
-      let axisA = normalize(cross(radial, Math.abs(radial[2]) > .9 ? [0, 1, 0] : [0, 0, 1])); const axisB = normalize(cross(radial, axisA));
+      const axisA = normalize(cross(radial, Math.abs(radial[2]) > .9 ? [0, 1, 0] : [0, 0, 1])); const axisB = normalize(cross(radial, axisA));
       const radius = CONSTANTS.EARTH_RADIUS_KM + 1.5; const commands: string[] = []; let drawing = false;
       for (let i = 0; i <= 128; i++) {
         const a = i / 128 * Math.PI * 2;

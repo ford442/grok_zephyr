@@ -20,7 +20,7 @@ function writePaddedLine(buf: Uint8Array, offset: number, line: string): void {
 }
 
 /** Pack TLE records into a contiguous byte buffer for sgp4_load_catalog(). */
-export function packTleCatalog(tles: readonly TleLinePair[]): Uint8Array {
+export function packTleCatalog(tles: readonly TleLinePair[]): Uint8Array<ArrayBuffer> {
   const buf = new Uint8Array(tles.length * TLE_RECORD_BYTES);
   for (let i = 0; i < tles.length; i++) {
     const base = i * TLE_RECORD_BYTES;

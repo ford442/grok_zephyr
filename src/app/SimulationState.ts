@@ -2,6 +2,7 @@ import type { QualityLevel } from '@/core/QualityPresets.js';
 import { SimClock } from '@/app/SimClock.js';
 import { GroundStationController } from '@/ground/GroundStationController.js';
 import type { SunLightingMode } from '@/physics/sun.js';
+import { DEFAULT_CONJUNCTION_THRESHOLD_KM } from '@/types/conjunction.js';
 
 /** Simulation timing, quality, and pattern mode — single source of truth. */
 export class SimulationState {
@@ -41,7 +42,7 @@ export class SimulationState {
    * than part of the default scene (see docs/CONJUNCTIONS.md).
    */
   conjunctionsEnabled = false;
-  conjunctionThresholdKm = 5;
+  conjunctionThresholdKm = DEFAULT_CONJUNCTION_THRESHOLD_KM;
   /** Shell-density heat overlay, drawn from the same hash table. */
   conjunctionDensityEnabled = false;
   /** null = follow quality preset; otherwise last user toggle. */

@@ -9,6 +9,7 @@ export default tseslint.config(
       'node_modules/**',
       'public/sgp4.js',
       'public/sdp4.js',
+      'public/basis/**',
       'native/out/**',
       'playwright-report/**',
       'test-results/**',

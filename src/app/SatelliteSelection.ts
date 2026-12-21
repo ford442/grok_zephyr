@@ -5,7 +5,6 @@
 import type { FocusSelection } from '@/camera/FocusManager.js';
 import type { AppRuntime } from '@/app/AppRuntime.js';
 import { updateSelectedSatelliteIndex } from '@/app/PatternController.js';
-import { CAMERA } from '@/types/constants.js';
 import { SHELL_MEAN_MOTIONS, SHELL_RADII_KM } from '@/core/OrbitalElements.js';
 
 export function rebuildSatelliteCatalog(rt: AppRuntime): void {
@@ -147,12 +146,4 @@ export function searchAndSelectSatellite(rt: AppRuntime, query: string): void {
   const results = rt.satelliteCatalog.search(query, 1);
   if (results.length === 0) return;
   frameSatelliteInGodView(rt, results[0]);
-}
-
-export function clampGodFrameDistance(position: readonly [number, number, number]): number {
-  const r = Math.hypot(position[0], position[1], position[2]);
-  return Math.max(
-    CAMERA.GOD_VIEW_MIN_DISTANCE,
-    Math.min(CAMERA.GOD_VIEW_MAX_DISTANCE, r * 1.35),
-  );
 }
