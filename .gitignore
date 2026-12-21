@@ -17,3 +17,7 @@ test-results/
 playwright-report/
 blob-report/
 tests/visual/diffs/
+
+# Python bytecode (deploy.py)
+__pycache__/
+*.pyc
