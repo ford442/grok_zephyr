@@ -14,7 +14,7 @@ import { propagate, twoline2satrec, type SatRec } from 'satellite.js';
 import type { TLEData } from '@/types/index.js';
 import { eciStateToKeplerian, type KeplerianState } from './keplerianFromState.js';
 import { packTleCatalog } from './packTleCatalog.js';
-import { Sgp4WasmEngine } from './Sgp4WasmEngine.js';
+import { Sgp4WasmEngine, type DeepSpaceKernel } from './Sgp4WasmEngine.js';
 import { Sgp4WorkerClient, type Sgp4PropagatePacked } from './Sgp4Worker.js';
 import { packExtendedFromEciBatch } from './sgp4PackExtended.js';
 import {
@@ -85,6 +85,9 @@ export class TlePropagator {
 
     if (this.wasmEngine) {
       this.wasmEngine.loadCatalog(this.records);
+      // Results are bit-identical either way, so batches issued before the
+      // SDP4 module is up simply run scalar Vallado meanwhile.
+      void this.wasmEngine.attachDeepSpaceKernel();
     }
     if (this.worker) {
       void this.worker.load(this.records);
@@ -214,6 +217,15 @@ export class TlePropagator {
     return this.wasmEngine !== null;
   }
 
+  /**
+   * Which code propagates deep-space records on the main thread: sdp4.wasm's
+   * SoA kernel, scalar Vallado inside sgp4.wasm, or none in the catalog. The
+   * SGP4 worker makes the same choice for its own copy of the catalog.
+   */
+  deepSpaceKernel(): DeepSpaceKernel {
+    return this.wasmEngine?.deepSpaceKernel ?? 'none';
+  }
+
   /** Attempt to load the WASM module; safe to call multiple times. */
   async initWasm(): Promise<boolean> {
     if (this.wasmEngine) {
@@ -238,6 +250,8 @@ export class TlePropagator {
         this.wasmEngine = engine;
         if (this.records.length > 0) {
           engine.loadCatalog(this.records);
+          // Fetches sdp4.wasm only if the catalog has a deep-space record.
+          await engine.attachDeepSpaceKernel();
         }
       }
 

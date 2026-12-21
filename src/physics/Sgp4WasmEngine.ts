@@ -1,8 +1,19 @@
 /**
  * Thin TypeScript wrapper around the Vallado SGP4 Emscripten module (public/sgp4.wasm).
+ *
+ * That module is the catalog authority and runs near-earth SGP4 through its
+ * SIMD kernel. Deep-space (SDP4) records run there too, on scalar Vallado,
+ * until `attachDeepSpaceKernel()` hands them to the separate deep-space module
+ * (public/sdp4.wasm, `Sdp4WasmEngine`) — which is only ever fetched when the
+ * catalog holds at least one `method == 'd'` record. Once attached, the
+ * catalog module leaves those slots deferred and this wrapper scatters the
+ * SDP4 module's results into them. Both paths are bit-identical to scalar
+ * Vallado, so which one served a batch is invisible to callers.
  */
 
+import { loadEmscriptenModule, type EmscriptenLoadOptions } from './emscriptenModule.js';
 import { packTleCatalog, type TleLinePair } from './packTleCatalog.js';
+import { Sdp4WasmEngine, type Sdp4WasmLoadOptions } from './Sdp4WasmEngine.js';
 import { packExtendedFromEciBatch } from './sgp4PackExtended.js';
 import { SGP4_GPU_FLOATS_PER_SLOT } from './sgp4NearEarth.js';
 
@@ -38,6 +49,8 @@ export interface Sgp4WasmModule {
   _sgp4_catalog_count(): number;
   _sgp4_catalog_rejected_count?(): number;
   _sgp4_clear_catalog(): void;
+  _sgp4_pack_deep_space?(out: number, capacityDoubles: number): number;
+  _sgp4_set_deep_space_deferred?(on: number): number;
   HEAPU8: Uint8Array;
   HEAPF32: Float32Array;
   HEAPF64?: Float64Array;
@@ -49,89 +62,44 @@ export interface Sgp4BatchResult {
   errors: Int32Array;
 }
 
-export type Sgp4WasmLoadOptions = {
-  moduleUrl?: string;
-  wasmBinary?: Uint8Array;
-  locateFile?: (path: string) => string;
-};
+export type Sgp4WasmLoadOptions = EmscriptenLoadOptions;
 
-function defaultModuleUrl(): string {
-  if (typeof window !== 'undefined') {
-    return new URL('sgp4.js', window.location.href).href;
-  }
-  if (typeof self !== 'undefined' && 'location' in self && self.location?.origin) {
-    return new URL('/sgp4.js', self.location.origin).href;
-  }
-  return new URL('../../public/sgp4.js', import.meta.url).href;
-}
+/**
+ * Error code the catalog module gives a deep-space slot it left for the SDP4
+ * module (never a Vallado code, which run 1..6). Always overwritten here.
+ */
+export const SGP4_DEFERRED_ERROR = 99;
 
-function defaultWasmUrl(path: string): string {
-  if (typeof window !== 'undefined') {
-    return new URL(path, window.location.href).href;
+/** Which code propagates this catalog's deep-space records. */
+export type DeepSpaceKernel = 'none' | 'vallado-scalar' | 'sdp4-wasm';
+
+/** First index in ascending `sorted` that is ≥ `value`. */
+function lowerBound(sorted: Int32Array, value: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (sorted[mid] < value) lo = mid + 1;
+    else hi = mid;
   }
-  if (typeof self !== 'undefined' && 'location' in self && self.location?.origin) {
-    return new URL(`/${path}`, self.location.origin).href;
-  }
-  return new URL(`../../public/${path}`, import.meta.url).href;
+  return lo;
 }
 
 export class Sgp4WasmEngine {
   private catalogCount = 0;
   private rejectedCount = 0;
+  /** Catalog indices of `method == 'd'` records, ascending (= SDP4 record order). */
+  private deepIndices: Int32Array = new Int32Array(0);
+  /** The SDP4 module while it owns this catalog's deep-space records. */
+  private deep: Sdp4WasmEngine | null = null;
+  /** sdp4.wasm instance, loaded at most once and reused across catalogs. */
+  private sdp4Load: Promise<Sdp4WasmEngine | null> | null = null;
 
   private constructor(private readonly mod: Sgp4WasmModule) {}
 
   static async tryLoad(options: Sgp4WasmLoadOptions = {}): Promise<Sgp4WasmEngine | null> {
     try {
-      const moduleUrl = options.moduleUrl ?? defaultModuleUrl();
-      const createModule = (await import(/* @vite-ignore */ moduleUrl)) as {
-        default: (opts?: Record<string, unknown>) => Promise<Sgp4WasmModule>;
-      };
-
-      let wasmBinary = options.wasmBinary;
-      if (!wasmBinary) {
-        const wasmUrl = options.locateFile?.('sgp4.wasm') ?? defaultWasmUrl('sgp4.wasm');
-        try {
-          const response = await fetch(wasmUrl);
-          if (response.ok) {
-            wasmBinary = new Uint8Array(await response.arrayBuffer());
-          }
-        } catch {
-          const proc = globalThis as { process?: { versions?: { node?: string } } };
-          if (proc.process?.versions?.node) {
-            try {
-              const { readFile } = await import('node:fs/promises');
-              const { fileURLToPath } = await import('node:url');
-              wasmBinary = new Uint8Array(await readFile(fileURLToPath(wasmUrl)));
-            } catch {
-              // Browser/worker environments rely on Emscripten's own loader.
-            }
-          }
-        }
-      }
-
-      const moduleOpts: Record<string, unknown> = {
-        locateFile: options.locateFile ?? defaultWasmUrl,
-      };
-
-      if (wasmBinary) {
-        moduleOpts.wasmBinary = wasmBinary;
-        moduleOpts.instantiateWasm = (
-          imports: WebAssembly.Imports,
-          receiveInstance: (instance: WebAssembly.Instance) => void,
-        ) => {
-          const binary = wasmBinary;
-          void (
-            WebAssembly.instantiate(binary, imports) as unknown as Promise<WebAssembly.WebAssemblyInstantiatedSource>
-          ).then((result) => {
-            receiveInstance(result.instance);
-          });
-          return {};
-        };
-      }
-
-      const mod = await createModule.default(moduleOpts);
-      return new Sgp4WasmEngine(mod);
+      return new Sgp4WasmEngine(await loadEmscriptenModule<Sgp4WasmModule>('sgp4', options));
     } catch (error) {
       console.warn('[Sgp4WasmEngine] WASM load failed, using satellite.js fallback:', error);
       return null;
@@ -152,6 +120,9 @@ export class Sgp4WasmEngine {
   }
 
   loadPacked(packed: Uint8Array): number {
+    // A new catalog: the C++ side resets deferral on load, so drop the SDP4
+    // records too; attachDeepSpaceKernel() hands the new ones over.
+    this.detachDeepSpace();
     const ptr = this.mod._malloc(packed.byteLength);
     try {
       this.mod.HEAPU8.set(packed, ptr);
@@ -160,10 +131,92 @@ export class Sgp4WasmEngine {
       this.rejectedCount = this.mod._sgp4_catalog_rejected_count
         ? this.mod._sgp4_catalog_rejected_count()
         : Math.max(0, records - this.catalogCount);
+      this.deepIndices = this.scanDeepSpace();
       return this.catalogCount;
     } finally {
       this.mod._free(ptr);
     }
+  }
+
+  /** Catalog indices `sgp4_catalog_method` reports as `'d'`. */
+  private scanDeepSpace(): Int32Array {
+    const found: number[] = [];
+    for (let i = 0; i < this.catalogCount; i++) {
+      if (this.catalogMethod(i) === 'd') found.push(i);
+    }
+    return Int32Array.from(found);
+  }
+
+  /** `method == 'd'` records in the loaded catalog. */
+  get deepSpaceCount(): number {
+    return this.deepIndices.length;
+  }
+
+  /** Whether deep space runs in sdp4.wasm, on scalar Vallado here, or not at all. */
+  get deepSpaceKernel(): DeepSpaceKernel {
+    if (this.deepIndices.length === 0) return 'none';
+    return this.deep ? 'sdp4-wasm' : 'vallado-scalar';
+  }
+
+  /**
+   * Hand this catalog's deep-space records to public/sdp4.wasm. A catalog with
+   * no `method == 'd'` record returns false without touching the network. If
+   * the module cannot load, or refuses the records, nothing changes: scalar
+   * Vallado in this module keeps propagating them. Safe to call repeatedly
+   * and concurrently; resolves true while the SDP4 module owns the records.
+   */
+  async attachDeepSpaceKernel(options?: Sdp4WasmLoadOptions): Promise<boolean> {
+    if (this.deepIndices.length === 0) return false;
+    if (this.deep) return true;
+    if (!this.mod._sgp4_pack_deep_space || !this.mod._sgp4_set_deep_space_deferred) return false;
+
+    this.sdp4Load ??= Sdp4WasmEngine.tryLoad(options);
+    const sdp4 = await this.sdp4Load;
+    // The catalog may have been replaced while the module loaded; whatever is
+    // loaded now is what gets handed over (synchronously from here on).
+    if (!sdp4) return false;
+    if (this.deep) return true;
+    if (this.deepIndices.length === 0) return false;
+
+    const handoff = this.packDeepSpace();
+    if (!handoff || sdp4.load(handoff) !== this.deepIndices.length) {
+      sdp4.clear();
+      return false;
+    }
+    if (this.mod._sgp4_set_deep_space_deferred(1) !== 1) {
+      sdp4.clear();
+      return false;
+    }
+    this.deep = sdp4;
+    return true;
+  }
+
+  /** Back to scalar Vallado for deep space (the SDP4 module keeps no records). */
+  detachDeepSpace(): void {
+    if (!this.deep) return;
+    this.mod._sgp4_set_deep_space_deferred?.(0);
+    this.deep.clear();
+    this.deep = null;
+  }
+
+  /** `sgp4_pack_deep_space` output, copied out of this module's heap. */
+  private packDeepSpace(): Float64Array | null {
+    const mod = this.mod;
+    if (!mod._sgp4_pack_deep_space || !mod.HEAPF64) return null;
+    const doubles = mod._sgp4_pack_deep_space(0, 0);
+    if (doubles <= 0) return null;
+    const ptr = mod._malloc(doubles * 8);
+    try {
+      if (mod._sgp4_pack_deep_space(ptr, doubles) !== doubles) return null;
+      return mod.HEAPF64.slice(ptr >> 3, (ptr >> 3) + doubles);
+    } finally {
+      mod._free(ptr);
+    }
+  }
+
+  /** Deep-space records [lo, hi) whose catalog index lies in [start, start + count). */
+  private deepRange(start: number, count: number): [number, number] {
+    return [lowerBound(this.deepIndices, start), lowerBound(this.deepIndices, start + count)];
   }
 
   /**
@@ -205,10 +258,31 @@ export class Sgp4WasmEngine {
       if (errPtr && written > 0) {
         errors.set(this.mod.HEAP32.subarray(errPtr >> 2, (errPtr >> 2) + written));
       }
+      if (this.deep && written > 0) {
+        this.mergeDeepState(unixMs, startIndex, written, buffer, errors);
+      }
       return { eci: buffer.subarray(0, copyFloats), errors: errors.subarray(0, Math.max(0, written)) };
     } finally {
       this.mod._free(ptr);
       if (errPtr) this.mod._free(errPtr);
+    }
+  }
+
+  /** Overwrite the deferred deep-space slots of a state batch with SDP4 output. */
+  private mergeDeepState(
+    unixMs: number,
+    startIndex: number,
+    written: number,
+    eci: Float32Array,
+    errors: Int32Array,
+  ): void {
+    const [lo, hi] = this.deepRange(startIndex, written);
+    if (hi <= lo || !this.deep) return;
+    const deep = this.deep.propagateBatchEx(unixMs, lo, hi - lo);
+    for (let k = 0; k < deep.errors.length; k++) {
+      const slot = this.deepIndices[lo + k] - startIndex;
+      eci.set(deep.eci.subarray(k * 6, k * 6 + 6), slot * 6);
+      errors[slot] = deep.errors[k];
     }
   }
 
@@ -239,6 +313,15 @@ export class Sgp4WasmEngine {
       const copyFloats = written > 0 ? written * 8 : 0;
       if (copyFloats > 0) {
         buffer.set(this.mod.HEAPF32.subarray(ptr >> 2, (ptr >> 2) + copyFloats));
+      }
+      if (this.deep && written > 0) {
+        const [lo, hi] = this.deepRange(startIndex, written);
+        if (hi > lo) {
+          const kep = this.deep.propagateBatchKeplerian(unixMs, lo, hi - lo);
+          for (let k = 0; k < kep.length / 8; k++) {
+            buffer.set(kep.subarray(k * 8, k * 8 + 8), (this.deepIndices[lo + k] - startIndex) * 8);
+          }
+        }
       }
       return buffer.subarray(0, copyFloats);
     } finally {
@@ -287,6 +370,19 @@ export class Sgp4WasmEngine {
       const copyFloats = written > 0 ? written * 6 : 0;
       if (copyFloats > 0) {
         buffer.set(this.mod.HEAPF32.subarray(outPtr >> 2, (outPtr >> 2) + copyFloats));
+      }
+      if (this.deep && copyFloats > 0) {
+        const [lo, hi] = this.deepRange(startIndex, limit);
+        if (hi > lo) {
+          const block = epochCount * 6;
+          const deep = this.deep.propagateEpochs(unixMs, lo, hi - lo);
+          for (let k = 0; k < deep.length / block; k++) {
+            buffer.set(
+              deep.subarray(k * block, (k + 1) * block),
+              (this.deepIndices[lo + k] - startIndex) * block,
+            );
+          }
+        }
       }
       return buffer.subarray(0, copyFloats);
     } finally {
@@ -371,8 +467,10 @@ export class Sgp4WasmEngine {
   }
 
   clear(): void {
+    this.detachDeepSpace();
     this.mod._sgp4_clear_catalog();
     this.catalogCount = 0;
     this.rejectedCount = 0;
+    this.deepIndices = new Int32Array(0);
   }
 }

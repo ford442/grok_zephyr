@@ -17,7 +17,7 @@ The simulation renders a real-time light show with RGB beam projections from sat
 | Frontend         | TypeScript 5.9+                                                              |
 | Build Tool       | Vite 5.0+                                                                    |
 | Math Utilities   | Custom column-major matrix implementation                                    |
-| Physics          | satellite.js 5.0+ (fallback) + Vallado SGP4 WASM (`native/` → `public/sgp4.wasm`) |
+| Physics          | satellite.js 5.0+ (fallback) + Vallado SGP4 WASM (`native/` → `public/sgp4.wasm`, deep space `public/sdp4.wasm`) |
 | Package Manager  | npm                                                                          |
 | Deployment       | Python 3 + Paramiko (SFTP)                                                   |
 | Testing          | Vitest (`npm run test`) with initial coverage for math + TLE parsing         |
@@ -133,6 +133,7 @@ grok_zephyr/
     ├── physics/
     │   ├── TlePropagator.ts      # SGP4 CPU anchor (WASM Vallado + satellite.js fallback)
     │   ├── Sgp4WasmEngine.ts     # Emscripten batch API wrapper (public/sgp4.wasm)
+    │   ├── Sdp4WasmEngine.ts     # Deep-space module wrapper (public/sdp4.wasm, loaded on demand)
     │   ├── keplerianFromState.ts # ECI → Keplerian for GPU extended elements
     │   └── index.ts
     ├── data/
@@ -538,14 +539,15 @@ Integration points in `src/app/App.ts` and `src/app/bootWebGL.ts`.
 
 ## WASM SGP4 Engine
 
-Vallado reference SGP4 is compiled to `public/sgp4.wasm` via Emscripten (`npm run build:wasm`).
+Vallado reference SGP4 is compiled to `public/sgp4.wasm` via Emscripten (`npm run build:wasm`), which also emits `public/sdp4.wasm`: the deep-space (`method == 'd'`) SoA kernel, a separate module so the 80 KiB near-earth cap does not move (own cap 40 KiB). `Sgp4WasmEngine.attachDeepSpaceKernel()` fetches it only when the catalog has a `'d'` record (`sgp4_pack_deep_space` hands the initialised records over; the catalog module then defers those slots); if it fails to load, scalar Vallado in `sgp4.wasm` keeps them. Both kernels are bit-exact against scalar `sgp4()` (`bash native/build.sh oracle`; `Sdp4WasmEngine.test.ts` pins the shipped artifacts). No SDP4 in WGSL.
 Release uses `-std=c++17 -O3 -flto -msimd128 -fno-exceptions -DNDEBUG`, `STRICT=1`, `emmalloc`, 16 MiB initial memory, and `--closure 1`. Extra exports: `sgp4_propagate_batch_keplerian` (GPU extended elements), `sgp4_propagate_epochs` (pass prediction), `sgp4_teme_to_gcrf` (opt-in). Wrapper SIMD packs `tsince` / AoS / TEME; Vallado `sgp4()` stays scalar on `elsetrec` (near-earth SoA is a copy after `twoline2rv`). Debug (`npm run build:wasm:debug`) writes `native/out/debug/` only.
 Prebuilt artifacts are committed; CI rebuilds on `native/**` changes (`.github/workflows/build-wasm.yml`).
 
 - **Runtime**: `TlePropagator` loads WASM when available; falls back to `satellite.js` on failure. Re-anchor prefers `Sgp4Worker` (off-main-thread); decayed sats are flagged (`extended.flag = −satrec.error`). See `native/README.md`.
 - **Batch API**: `propagateBatchKeplerian()` (C++ packed `a,e,inc,Ω,ω,M0,n,flag`) and `propagateEpochs()` (pass prediction). JS `eciStateToKeplerian` is not on the WASM re-anchor path.
 - **Benchmark**: Performance dashboard shows WASM vs JS speedup after TLE catalog load.
-- **Tests**: `Sgp4WasmEngine.test.ts` checks 1e-3 km agreement over 24h; `Sgp4Benchmark.test.ts` checks speedup.
+- **Tests**: `Sgp4WasmEngine.test.ts` checks 1e-3 km agreement over 24h; `Sdp4WasmEngine.test.ts` checks `sdp4.wasm` bit-for-bit against scalar Vallado and that an all-near-earth catalog never loads it; `Sgp4Benchmark.test.ts` checks speedup.
+- **Editor**: `native/build.sh` writes `native/compile_commands.json` (clang++ argv, both module TUs) for clangd; `.clangd` documents the emsdk sysroot include.
 
 ## Testing
 
@@ -573,6 +575,7 @@ WebGL2 (`?renderer=webgl`) remains the high-coverage visual suite. WebGPU offscr
 
 **Physics:**
 - `src/physics/Sgp4WasmEngine.test.ts` — WASM SGP4 accuracy (1e-3 km @ 24h), reject count, GCRF re-anchor
+- `src/physics/Sdp4WasmEngine.test.ts` — `sdp4.wasm` bit-exact vs scalar Vallado, load gating / fallback
 - `src/physics/sgp4NearEarth.test.ts` — GPU near-earth SGP4 mirror vs WASM (< 0.1 km @ 6h)
 - `src/physics/Sgp4Benchmark.test.ts` — WASM vs JS speedup
 - `src/physics/TlePropagator.test.ts` — propagator orchestration

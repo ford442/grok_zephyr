@@ -1,6 +1,11 @@
 # Native SGP4 (Vallado) → WebAssembly
 
-Batch SGP4 propagation using David Vallado's reference C++ implementation, compiled with Emscripten for use in the browser.
+Batch SGP4/SDP4 propagation using David Vallado's reference C++ implementation, compiled with Emscripten for use in the browser. One script builds two modules:
+
+| Module | Contents | Cap | Loaded |
+| --- | --- | ---: | --- |
+| `public/sgp4.wasm` | Catalog authority: `twoline2rv` / `sgp4init`, the near-earth SIMD kernel, scalar Vallado SDP4 (fallback), GPU packing, TEME→GCRF | 80 KiB | always |
+| `public/sdp4.wasm` | Deep-space SoA kernel only (no parser, no Vallado source linked) | 40 KiB | only for a catalog with at least one `method == 'd'` record |
 
 ## Emscripten pin
 
@@ -15,11 +20,12 @@ source ./emsdk_env.sh
 ## Build
 
 ```bash
-npm run build:wasm          # release (default) → public/sgp4.{js,wasm}
+npm run build:wasm          # release (default) → public/sgp4.{js,wasm} + public/sdp4.{js,wasm}
 npm run build:wasm:debug    # -O0 -g ASSERTIONS=1 → native/out/debug/
+bash native/build.sh oracle # f64 bit-exact harness for both kernels → native/out/oracle/, then runs it (needs node)
 ```
 
-Release flags (see `native/build.sh`):
+`npm run build:wasm` stays the single release compile: it emits both modules, with the same flags, and checks each against its own cap. Release flags (see `native/build.sh`; the two modules differ only in their export lists):
 
 ```
 em++ -std=c++17 -O3 -flto -msimd128 -fno-exceptions -fno-rtti -DNDEBUG
@@ -41,7 +47,7 @@ em++ -std=c++17 -O3 -flto -msimd128 -fno-exceptions -fno-rtti -DNDEBUG
 
 ### Near-earth SIMD kernel
 
-Records with `method == 'n'` propagate through `native/wasm/near_earth_kernel.hpp`, a deep-space-free transcription of Vallado's near-earth branch over the SoA, two satellites at a time on `f64x2` lanes. `method == 'd'` (SDP4) still calls scalar Vallado `sgp4()` on `elsetrec`, which also remains the oracle.
+Records with `method == 'n'` propagate through `native/wasm/near_earth_kernel.hpp`, a deep-space-free transcription of Vallado's near-earth branch over the SoA, two satellites at a time on `f64x2` lanes. `method == 'd'` (SDP4) goes to the deep-space module below once it is loaded; until then, or if it fails to load, it calls scalar Vallado `sgp4()` on `elsetrec` here, which also remains the oracle. The `f64x2` helpers and the shared tail of both kernels (long-period periodics, Kepler solve, short-period, orientation, state) live in `native/wasm/sgp4_lanes.hpp`.
 
 The transcription keeps Vallado's operation order lane-for-lane, so **each lane reproduces scalar `sgp4()` bit for bit**: `f64x2` add/mul/div/sqrt are IEEE-exact per lane, and `sin`/`cos`/`atan2`/`pow`/`fmod` are extracted and called scalar (WASM SIMD has no vector transcendentals). Same-angle `sin`+`cos` pairs go through musl `sincos`, which shares the reduction and polynomials and so is exact against the separate calls. Verified over 30 000 (satellite, epoch) samples spanning 24 h against the previous WASM build: **zero** bit differences in position, velocity, and error code.
 
@@ -49,20 +55,36 @@ Two structural costs had to be paid back before the lanes were worth anything: a
 
 WASM SIMD (`-msimd128`, `native/wasm/simd_pack.hpp`) is also used for batch `tsince`, r/v AoS interleave, TEME→GCRF 3×3 on 4-wide lanes, and Keplerian `hypot3` pairs (`f64x2`). `atan2` / `acos` stay scalar. There is no splat stub.
 
+### Deep-space module (`public/sdp4.wasm`)
+
+SDP4 does not fit under the near-earth module's 80 KiB cap, so it is a second Emscripten output with its own cap (**40 KiB**, `SDP4_WASM_MAX_BYTES` in `native/build.sh`). `vallado/sgp4unit.cpp` is untouched; the new code is under `native/wasm/`:
+
+- `deep_space_kernel.hpp` — SoA transcription of Vallado's `method == 'd'` branch (secular, `dspace` resonance integrator, `dpper` lunar-solar periodics incl. the Lyddane branch, the `xincp < 0` flip, error exits 2/1/3/4/6 in Vallado's order), two satellites at a time on `f64x2`, then the same tail as the near-earth kernel. Operation order is Vallado's lane for lane; `sin`/`cos`/`atan2`/`pow`/`fmod` stay scalar libm per lane (WASM has no vector transcendentals). The resonance integrator (`atime`/`xli`/`xni`) is per satellite and written back exactly as Vallado writes `elsetrec`, so results do not depend on call order or batch alignment.
+- `deep_space_record.hpp` / `deep_space_pack.hpp` — the float64 handoff record (an X-macro field list shared by both modules). The catalog module still parses every TLE and runs `sgp4init`; `sgp4_pack_deep_space` copies the initialised deep-space state of each `'d'` record out, and `sdp4_load` takes it in. The two modules have separate memories, so TypeScript copies one `Float64Array` between heaps — once per catalog.
+- `sdp4_wasm.cpp` — the exports below.
+
+TypeScript only dispatches. `Sgp4WasmEngine.attachDeepSpaceKernel()` fetches `sdp4.wasm` only when `sgp4_catalog_method` reports at least one `'d'` record (an all-Starlink catalog never downloads it), hands the records over, and switches the catalog module to *deferred* deep space (`sgp4_set_deep_space_deferred`): those slots come back as error 99 and the wrapper fills them from the SDP4 module. A failed load changes nothing — scalar Vallado keeps them (or `satellite.js`, if `sgp4.wasm` itself failed). The SGP4 worker attaches its own copy, so deep-space re-anchor stays off the main thread. GPU physics mode 3 still gets a zeroed record for these slots and coasts them on J2/Kepler; there is no WGSL SDP4.
+
+**Tolerance: bit-exact**, as for the near-earth kernel. `bash native/build.sh oracle` builds `native/test/kernel_oracle.cpp` natively for wasm32 + SIMD and compares, in float64, every output bit and error code of both kernels with scalar `sgp4()` on a fresh `elsetrec` copy: ~3,000 synthetic deep-space records (mean motion 0.95–6.3 rev/day across all three resonance classes, e up to 0.9999999, i 0–179.95°, signed drag) at 2 million shuffled epochs from −2 d to +5 d, plus a near-earth sweep and mixed-lane pairs. `src/physics/Sdp4WasmEngine.test.ts` then pins the shipped artifacts: the attached engine matches the never-attached one bit for bit (float32 state, error codes, GPU extended elements, pass-prediction epochs, every slice alignment) over 3 days, and `sgp4CatalogAuthority.test.ts` keeps the `satellite.js` 24 h deep-space check on the SDP4 module.
+
+### Build outputs, caps, editor database
+
 Debug flags: `-O0 -g`, `ASSERTIONS=1`, `SAFE_HEAP=1` → `native/out/debug/` only (does not overwrite `public/`).
 
-Every build also writes `native/compile_commands.json` (gitignored — absolute paths) so clangd resolves the wrapper headers. There is still no CMake; `native/build.sh` remains the single compile command.
+Every run of `native/build.sh` (even without Emscripten installed) writes `native/compile_commands.json` (gitignored — absolute paths). Its entries name `clang++ --target=wasm32-unknown-unknown -std=c++17 -fno-exceptions -fno-rtti -msimd128` plus the build's `-I` flags and `-DSGP4_ENABLE_TEME_GCRF=1`, for both module TUs (`wasm/sgp4_wasm.cpp`, `wasm/sdp4_wasm.cpp`), the Vallado sources and the oracle harness. `em++` is still the only thing that emits wasm. The repo-root `.clangd` points clangd at that database; the one include it cannot carry is the emsdk sysroot (for `wasm_simd128.h` and the standard headers on a bare wasm32 target) — uncomment its `Add:` line with your emsdk path. Use a clangd at least as new as emsdk's LLVM (24 for emsdk 6.0.6). There is still no CMake.
 
-Build fails if `public/sgp4.wasm` exceeds **80 KiB**.
+Build fails if `public/sgp4.wasm` exceeds **80 KiB** or `public/sdp4.wasm` exceeds **40 KiB**.
 
 ### Release size (emsdk 6.x)
 
-| Artifact | Prior LTO-only | SoA + SIMD pack | Near-earth kernel + GPU packing (current) |
-| --- | ---: | ---: | ---: |
-| `public/sgp4.wasm` | 63,374 B | 65,427 B | **72,548 B** (70.8 KiB, cap 81,920 B) |
-| `public/sgp4.js` | 12,471 B | 4,464 B | **4,531 B** (`--closure 1`) |
+| Artifact | Prior LTO-only | SoA + SIMD pack | Near-earth kernel + GPU packing | Deep-space split (current) |
+| --- | ---: | ---: | ---: | ---: |
+| `public/sgp4.wasm` | 63,374 B | 65,427 B | 72,548 B | **74,375 B** (72.6 KiB, cap 81,920 B) |
+| `public/sgp4.js` | 12,471 B | 4,464 B | 4,531 B | **4,605 B** (`--closure 1`) |
+| `public/sdp4.wasm` | — | — | — | **34,189 B** (33.4 KiB, cap 40,960 B) |
+| `public/sdp4.js` | — | — | — | **2,825 B** (`--closure 1`) |
 
-The kernel plus `sgp4_pack_gpu_elements` / `sgp4_catalog_method` cost **7,121 B**, leaving 9,372 B under the 80 KiB cap — so the cap is unchanged.
+The near-earth kernel plus `sgp4_pack_gpu_elements` / `sgp4_catalog_method` cost **7,121 B**. The deep-space handoff (`sgp4_pack_deep_space`, `sgp4_set_deep_space_deferred`) adds **1,827 B** to `sgp4.wasm`, leaving 7,545 B under its 80 KiB cap — which does not move. The SDP4 kernel itself only costs bytes for catalogs that contain deep space.
 
 ### Speed
 
@@ -73,7 +95,19 @@ Batch prop of 6,000 synthetic TLEs, node 22 / V8, best of 5 x 40 reps, versus th
 | All near-earth | 3.83 ms | **3.18 ms** (1.20x) | 3.34 ms |
 | 12% deep space | 3.94 ms | **3.92 ms** (1.01x) | 3.94 ms |
 
-The honest reading: near-earth SGP4 is transcendental-bound (~15 libm calls per satellite), so 2-wide `f64` lanes cannot do much — about two thirds of the 1.20x is the SoA / `sincos` / hoisted-constants rewrite and roughly 5 points of it is SIMD. Deep-space records get nothing, because they still take the scalar SDP4 path, which is why a mixed catalog barely moves.
+The honest reading: near-earth SGP4 is transcendental-bound (~15 libm calls per satellite), so 2-wide `f64` lanes cannot do much — about two thirds of the 1.20x is the SoA / `sincos` / hoisted-constants rewrite and roughly 5 points of it is SIMD. Deep-space records got nothing from that kernel, because they still took the scalar SDP4 path, which is why a mixed catalog barely moved.
+
+The deep-space split, measured the same way (6,000 synthetic TLEs, node 22 / V8, best of 3 × 5 × 40 reps, on a different machine from the table above, so compare within the row): *previous* is the near-earth-kernel build with scalar SDP4, *new* is `sgp4.wasm` + attached `sdp4.wasm` including the TypeScript merge. Outputs are bit-identical in every case.
+
+| Catalog | Call | Previous | New | Ratio (3 runs) |
+| --- | --- | ---: | ---: | ---: |
+| All near-earth (sdp4.wasm not loaded) | `propagate_batch_ex` | 2.04 ms | 2.02 ms | 1.0x |
+| 12% deep space (639 of 6,000) | `propagate_batch_ex` | 2.04 ms | 1.94 ms | 1.05–1.07x |
+| 12% deep space | `propagate_batch_keplerian` (re-anchor) | 2.88 ms | 2.82 ms | 1.01–1.03x |
+| All deep space | `propagate_batch_ex` | 3.26 ms | 2.69 ms | **1.19–1.21x** |
+| All deep space | `propagate_batch_keplerian` | 4.13 ms | 3.62 ms | 1.11–1.19x |
+
+SDP4 is transcendental-bound too (`dpper` and the resonance integrator add ~10–20 libm calls per satellite), so the lanes buy about what they bought near-earth: ~1.2x on deep-space records, which a 12% mix dilutes to around the run-to-run noise (±3%). The point of the split is less the speed than the shape: SDP4 accuracy lives in C++ beside Vallado, pinned bit for bit, in a module only deep-space catalogs pay for.
 
 The dashboard WASM-vs-JS benchmark target (≥5x vs `satellite.js`) is unchanged. Re-anchor of 512 sats stays **off the main thread** when the SGP4 worker is active: worker calls `sgp4_propagate_batch_keplerian`, main thread copies `HEAPF32` / `queue.writeBuffer` only.
 
@@ -92,12 +126,24 @@ The dashboard WASM-vs-JS benchmark target (≥5x vs `satellite.js`) is unchanged
 | `sgp4_catalog_method(index)` | Vallado branch: `'n'` near-earth SGP4 (gets a GPU slot), `'d'` SDP4 (CPU only), `0` out of range |
 | `sgp4_catalog_count()` | Loaded satellite count |
 | `sgp4_clear_catalog()` | Free catalog |
+| `sgp4_pack_deep_space(out, capacity_doubles)` | Deep-space handoff for `sdp4_load`: an 8-double header (magic, layout version, record size, count, WGS-72 constants) and one record per `'d'` satellite in catalog order. `out = 0` returns the doubles needed; −1 if `capacity_doubles` is short. |
+| `sgp4_set_deep_space_deferred(on)` | While on, `'d'` slots are not propagated here: state zero, error **99**, for the caller to fill from `sdp4.wasm`. Returns 1 only if switched on and the catalog has a `'d'` record. Cleared by every catalog load/clear. |
+
+`public/sdp4.wasm` (`Sdp4WasmEngine`; batch indices are positions in its own record list, whose catalog indices `sdp4_catalog_index` returns):
+
+| Symbol | Description |
+|--------|-------------|
+| `sdp4_load(data, doubles)` | Take a `sgp4_pack_deep_space` handoff. Returns the record count, −1 bad arguments, −2 header/layout mismatch, −3 a record this kernel does not run. Loads all or nothing. |
+| `sdp4_propagate_batch_ex(unix_ms, out, errors, start, count)` | `count × 6` floats (TEME km, km/s) + Vallado error codes, same conventions as the catalog module |
+| `sdp4_propagate_batch_keplerian(unix_ms, out, start, count)` | Packed GPU extended elements `count × 8`, `flag = −error` |
+| `sdp4_propagate_epochs(unix_ms[], n, out, start, count)` | Many epochs × a record slice (layout as `sgp4_propagate_epochs`) |
+| `sdp4_catalog_index(i)`, `sdp4_count()`, `sdp4_clear()` | Record → catalog index, loaded count, free |
 
 Each WASM module instance has its own `g_catalog`. Concurrent catalogs use **separate Worker instances**, not a second C catalog handle.
 
 JS wraps this in `Sgp4WasmEngine` / `Sgp4Worker`. Failed props are flagged in extended-element `flag = −error` (inspector shows “decayed”, GPU falls back to the shell orbit instead of a silent origin).
 
-Deep-space (`'d'`) records never reach the GPU SGP4 kernel — their slot is zeroed and the shader coasts on the Keplerian anchor, which the CPU re-anchor refreshes from Vallado SDP4. The HUD and inspector say which of **GPU SGP4 (LEO)**, **CPU SDP4 (deep space)** and **J2 fallback** a satellite is on; none of it is operational SSA (see `docs/FRAMES.md`).
+Deep-space (`'d'`) records never reach the GPU SGP4 kernel — their slot is zeroed and the shader coasts on the Keplerian anchor, which the CPU re-anchor refreshes from SDP4 (`sdp4.wasm`, or scalar Vallado in `sgp4.wasm` if it did not load). The HUD and inspector say which of **GPU SGP4 (LEO)**, **CPU SDP4 (deep space)** and **J2 fallback** a satellite is on; none of it is operational SSA (see `docs/FRAMES.md`).
 
 Prebuilt artifacts are committed; CI rebuilds on `native/**` changes.
 
