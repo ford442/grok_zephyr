@@ -29,11 +29,7 @@ import {
   packThresholdUni,
   packTonemapUni,
 } from '@/shaders/uniformLayouts.js';
-import {
-  EARTH_MAP_CLOUD_GAIN,
-  EARTH_MAP_CLOUD_SPEED,
-  EARTH_MAP_NIGHT_GAIN,
-} from './EarthMaps.js';
+import { EARTH_MAP_CLOUD_GAIN, EARTH_MAP_CLOUD_SPEED, EARTH_MAP_NIGHT_GAIN } from './EarthMaps.js';
 import type { DepthOfFieldQualitySettings } from '@/core/QualityPresets.js';
 import {
   AUTO_EXPOSURE_HISTOGRAM_BINS,

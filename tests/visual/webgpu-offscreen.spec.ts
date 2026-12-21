@@ -15,8 +15,7 @@ import {
 const UPDATE_BASELINES = process.env.UPDATE_BASELINES === '1';
 
 /** Shared harness for WebGPU offscreen readback (no swapchain present). */
-const WEBGPU_QUERY =
-  'capture=offscreen&sats=16384&seed=42&demo=0&simTime=180&timescale=0&hdr=0';
+const WEBGPU_QUERY = 'capture=offscreen&sats=16384&seed=42&demo=0&simTime=180&timescale=0&hdr=0';
 
 interface GpuCase {
   name: string;
@@ -29,10 +28,14 @@ const GPU_CASES: GpuCase[] = [
 ];
 
 async function warmupAndCaptureGpu(page: Page, warmupFrames = 45): Promise<string> {
-  await page.waitForFunction(() => {
-    const w = window as unknown as { zephyrGPU?: { capture: () => Promise<string> } };
-    return typeof w.zephyrGPU?.capture === 'function';
-  }, undefined, { timeout: 120_000 });
+  await page.waitForFunction(
+    () => {
+      const w = window as unknown as { zephyrGPU?: { capture: () => Promise<string> } };
+      return typeof w.zephyrGPU?.capture === 'function';
+    },
+    undefined,
+    { timeout: 120_000 },
+  );
   await page.evaluate(async (frames) => {
     await new Promise<void>((resolve) => {
       let count = 0;
@@ -136,10 +139,12 @@ test.describe('Light Brush (WebGPU offscreen)', () => {
     await page.goto(`/?${BRUSH_QUERY}`, { waitUntil: 'domcontentloaded' });
     await hideChrome(page);
     await waitForBrushStatus(page, 'Brush: point');
-    expect(await page.evaluate(() => {
-      const w = window as unknown as { zephyrBrush?: { isEnabled: () => boolean } };
-      return w.zephyrBrush?.isEnabled() ?? false;
-    })).toBe(true);
+    expect(
+      await page.evaluate(() => {
+        const w = window as unknown as { zephyrBrush?: { isEnabled: () => boolean } };
+        return w.zephyrBrush?.isEnabled() ?? false;
+      }),
+    ).toBe(true);
 
     await page.evaluate(() => {
       const w = window as unknown as { zephyrBrush: { stampNdc: (x: number, y: number) => void } };
@@ -152,7 +157,8 @@ test.describe('Light Brush (WebGPU offscreen)', () => {
     const metrics = computeMetrics(png);
     if (UPDATE_BASELINES || !baselineExists(name)) {
       const bands = bandsFromMetrics(metrics, 0.2);
-      bands.description = 'WebGPU offscreen God View with a Light Brush stroke held at screen centre';
+      bands.description =
+        'WebGPU offscreen God View with a Light Brush stroke held at screen centre';
       saveBaselineArtifacts(name, png, bands);
       test.info().annotations.push({
         type: 'baseline',

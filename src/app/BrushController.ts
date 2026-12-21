@@ -81,9 +81,10 @@ export function parseBrushParams(search: string): BrushUrlState {
   const km = num('brushKm');
   const fade = num('brushFade');
   const rawColor = params.get('brushColor');
-  const color = rawColor && /^#?[0-9a-f]{6}$/i.test(rawColor)
-    ? `#${rawColor.replace('#', '').toLowerCase()}`
-    : null;
+  const color =
+    rawColor && /^#?[0-9a-f]{6}$/i.test(rawColor)
+      ? `#${rawColor.replace('#', '').toLowerCase()}`
+      : null;
 
   return {
     enabled,
@@ -283,7 +284,13 @@ export class BrushController {
       this.clearPending = false;
       this.stepsSinceStamp = 255;
       this.decay.reset();
-      return packBrushParams({ mode: this.mode, decaySteps: 255, rgb, seed: this.seed, stamps: [] });
+      return packBrushParams({
+        mode: this.mode,
+        decaySteps: 255,
+        rgb,
+        seed: this.seed,
+        stamps: [],
+      });
     }
 
     const stamps = this.enabled && this.stroking && view ? this.buildStamps(view) : [];

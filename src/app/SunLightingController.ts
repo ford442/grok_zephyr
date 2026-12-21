@@ -7,5 +7,7 @@ export function setSunLightingMode(rt: AppRuntime, mode: SunLightingMode): void 
   rt.ui.setActiveSunButton(mode);
   const frame = rt.simulation.gcrfRequested && mode === 'astro' ? 'gcrf' : 'teme';
   rt.buffers?.setSgp4OutputFrame(frame, rt.simulation.simTime);
-  console.log(`☀️ Sun lighting: ${mode === 'astro' ? 'Astro (UTC geometric)' : 'Art (cinematic XY)'}`);
+  console.log(
+    `☀️ Sun lighting: ${mode === 'astro' ? 'Astro (UTC geometric)' : 'Art (cinematic XY)'}`,
+  );
 }

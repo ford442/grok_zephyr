@@ -25,7 +25,9 @@ function adapter(groups: number): GPUAdapter {
 
 function setup(requestAdapter: (options: GPURequestAdapterOptions) => Promise<GPUAdapter | null>) {
   const request = vi.fn(requestAdapter);
-  vi.stubGlobal('navigator', { gpu: { requestAdapter: request, getPreferredCanvasFormat: () => 'bgra8unorm' } });
+  vi.stubGlobal('navigator', {
+    gpu: { requestAdapter: request, getPreferredCanvasFormat: () => 'bgra8unorm' },
+  });
   vi.stubGlobal('GPUTextureUsage', { RENDER_ATTACHMENT: 16 });
   const canvas = {
     getContext: () => ({ configure: vi.fn(), getConfiguration: () => undefined }),
@@ -42,21 +44,29 @@ describe('WebGPU adapter probing', () => {
   it('probes both adapter types and disables XR when the larger non-XR adapter wins', async () => {
     const xr = adapter(256);
     const normal = adapter(65_535);
-    const { request, canvas } = setup((options) => Promise.resolve(options.xrCompatible ? xr : normal));
+    const { request, canvas } = setup((options) =>
+      Promise.resolve(options.xrCompatible ? xr : normal),
+    );
     const context = new WebGPUContext(canvas, { xrCompatible: true, search: '' });
     const result = await context.initialize();
     expect(result.adapter).toBe(normal);
     expect(context.isXrCompatible()).toBe(false);
-    expect(request.mock.calls.map(([options]) => [options.powerPreference, !!options.xrCompatible])).toEqual([
-      ['high-performance', true], ['high-performance', false],
-      ['low-power', true], ['low-power', false],
+    expect(
+      request.mock.calls.map(([options]) => [options.powerPreference, !!options.xrCompatible]),
+    ).toEqual([
+      ['high-performance', true],
+      ['high-performance', false],
+      ['low-power', true],
+      ['low-power', false],
     ]);
   });
 
   it('retains XR capability when the same adapter is found by a later XR request', async () => {
     const shared = adapter(65_535);
     const { canvas } = setup((options) =>
-      Promise.resolve(options.xrCompatible && options.powerPreference === 'high-performance' ? null : shared),
+      Promise.resolve(
+        options.xrCompatible && options.powerPreference === 'high-performance' ? null : shared,
+      ),
     );
     const context = new WebGPUContext(canvas, { xrCompatible: true, search: '' });
     const result = await context.initialize();
@@ -83,6 +93,8 @@ describe('WebGPU adapter probing', () => {
     await context.initialize();
     expect(context.isXrCompatible()).toBe(true);
     expect(request).toHaveBeenCalledTimes(4);
-    expect(request.mock.calls.every(([options]) => options.forceFallbackAdapter === true)).toBe(true);
+    expect(request.mock.calls.every(([options]) => options.forceFallbackAdapter === true)).toBe(
+      true,
+    );
   });
 });

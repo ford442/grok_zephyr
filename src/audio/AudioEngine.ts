@@ -41,7 +41,11 @@ export interface AudioBands {
  * Mean of `getByteFrequencyData` bins whose centre frequency falls inside each
  * band, normalised to 0..1. Plain FFT bins — no beat-detection library.
  */
-export function bandLevels(bins: ArrayLike<number>, sampleRate: number, fftSize: number): AudioBands {
+export function bandLevels(
+  bins: ArrayLike<number>,
+  sampleRate: number,
+  fftSize: number,
+): AudioBands {
   const hzPerBin = sampleRate / fftSize;
   const mean = ([lo, hi]: readonly [number, number]): number => {
     const first = Math.max(0, Math.ceil(lo / hzPerBin));

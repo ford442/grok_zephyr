@@ -44,7 +44,8 @@ function bruteForcePairs(positions: Float32Array, n: number, threshold: number):
   return out.sort();
 }
 
-const keys = (pairs: { a: number; b: number }[]): string[] => pairs.map((p) => `${p.a}-${p.b}`).sort();
+const keys = (pairs: { a: number; b: number }[]): string[] =>
+  pairs.map((p) => `${p.a}-${p.b}`).sort();
 
 describe('spatial hash', () => {
   it('floors to cell coordinates, including across the origin', () => {
@@ -265,7 +266,9 @@ describe('exclusiveScanBlocked', () => {
       }
       expect(
         firstMismatch,
-        firstMismatch < 0 ? '' : `bucket ${firstMismatch}: ${got[firstMismatch]} != ${want[firstMismatch]}`,
+        firstMismatch < 0
+          ? ''
+          : `bucket ${firstMismatch}: ${got[firstMismatch]} != ${want[firstMismatch]}`,
       ).toBe(-1);
     },
     20_000,

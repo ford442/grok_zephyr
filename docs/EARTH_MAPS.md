@@ -11,13 +11,13 @@ visual-regression URL on procedural Earth and sky.
 
 ## URL
 
-| Value | Albedo | Night lights | Clouds |
-| --- | --- | --- | --- |
-| *(absent)* / `off` / `proc` | — | — | — |
-| `low` | 1K | — | — |
-| `balanced` | 2K | 1K | — |
-| `high` / `cinematic` | 4K | 2K | 2K |
-| `on` / `auto` | tier from `?preset=` (low → low, balanced → balanced, high/cinematic → high) |
+| Value                       | Albedo                                                                       | Night lights | Clouds |
+| --------------------------- | ---------------------------------------------------------------------------- | ------------ | ------ |
+| _(absent)_ / `off` / `proc` | —                                                                            | —            | —      |
+| `low`                       | 1K                                                                           | —            | —      |
+| `balanced`                  | 2K                                                                           | 1K           | —      |
+| `high` / `cinematic`        | 4K                                                                           | 2K           | 2K     |
+| `on` / `auto`               | tier from `?preset=` (low → low, balanced → balanced, high/cinematic → high) |
 
 `?earth=proc` also forces procedural. It does **not** collide with `?earth=0|1`,
 which is the unrelated GMST rotation switch.
@@ -55,12 +55,12 @@ KTX2 parsing dependency and nothing new in `package.json`.
 
 ## Format selection
 
-| Adapter feature | Transcode target | GPU format |
-| --- | --- | --- |
-| `texture-compression-bc` | BC7 M5 | `bc7-rgba-unorm-srgb` |
-| `texture-compression-astc` | ASTC 4x4 | `astc-4x4-unorm-srgb` |
-| `texture-compression-etc2` | ETC2 RGBA | `etc2-rgba8unorm-srgb` |
-| none | RGBA32 | `rgba8unorm-srgb` |
+| Adapter feature            | Transcode target | GPU format             |
+| -------------------------- | ---------------- | ---------------------- |
+| `texture-compression-bc`   | BC7 M5           | `bc7-rgba-unorm-srgb`  |
+| `texture-compression-astc` | ASTC 4x4         | `astc-4x4-unorm-srgb`  |
+| `texture-compression-etc2` | ETC2 RGBA        | `etc2-rgba8unorm-srgb` |
+| none                       | RGBA32           | `rgba8unorm-srgb`      |
 
 Those three features are requested **only** when `?earthmap=` selects a tier.
 Device features are frozen at creation, so `bootWebGPU` resolves the tier from
@@ -76,11 +76,11 @@ happens.
 Mip chains stop at 4x4 — a 2:1 equirect reaches height 2 before width 4, which
 no block format can hold. Totals include mips.
 
-| Tier | Compressed (BC7 / ASTC / ETC2) | Uncompressed fallback (after clamping) |
-| --- | --- | --- |
-| `low` | 0.67 MB | 2.7 MB |
-| `balanced` | 3.3 MB | 5.3 MB |
-| `high` | 16.0 MB | 5.3 MB |
+| Tier       | Compressed (BC7 / ASTC / ETC2) | Uncompressed fallback (after clamping) |
+| ---------- | ------------------------------ | -------------------------------------- |
+| `low`      | 0.67 MB                        | 2.7 MB                                 |
+| `balanced` | 3.3 MB                         | 5.3 MB                                 |
+| `high`     | 16.0 MB                        | 5.3 MB                                 |
 
 This is texture memory and is **separate from** the satellite storage-buffer
 budget — the plates take nothing from it. `[EarthTextures]` logs the tier, the

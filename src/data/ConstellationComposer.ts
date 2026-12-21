@@ -55,7 +55,9 @@ export async function composeConstellationCatalog(
     .filter((t): t is number => t !== null);
   epochs.sort((a, b) => a - b);
   const epoch =
-    epochs.length > 0 ? new Date(epochs[Math.floor(epochs.length / 2)]) : deriveCatalogEpoch(mergedTles);
+    epochs.length > 0
+      ? new Date(epochs[Math.floor(epochs.length / 2)])
+      : deriveCatalogEpoch(mergedTles);
 
   return {
     tles: mergedTles,

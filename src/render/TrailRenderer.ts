@@ -419,7 +419,12 @@ export class TrailRenderer {
       return;
     }
 
-    if (this.vertexCount === 0 || this.indexCount === 0 || !this.vertexBuffer || !this.indexBuffer) {
+    if (
+      this.vertexCount === 0 ||
+      this.indexCount === 0 ||
+      !this.vertexBuffer ||
+      !this.indexBuffer
+    ) {
       return;
     }
     const bindGroup = this.context.getDevice().createBindGroup({

@@ -8,17 +8,17 @@ Shader modules are cached per WGSL source. `getCompilationInfo()` is awaited dur
 
 ## Feature → effect → fallback (requested)
 
-| Feature | Effect when present | Fallback |
-| --- | --- | --- |
-| `timestamp-query` | Per-pass GPU timestamps in the performance dashboard | CPU / rAF frame timing |
-| `shader-f16` | Half-precision Kawase bloom downsample (`enable f16`) | f32 bloom downsample |
-| `texture-compression-bc` / `astc` / `etc2` | BC7 / ASTC 4x4 / ETC2 Earth plates. **Requested only when `?earthmap=` selects a tier** — see below | Uncompressed `rgba8unorm-srgb`, clamped to the 1K plates |
-| `subgroups` | Subgroup prefix sum in the close-approach hash. **Requested only when `?ca=1` will run** (not `?ca=0`, `low`, or mobile below cinematic) — see [CONJUNCTIONS.md](CONJUNCTIONS.md) | Workgroup-memory scan, identical full-fleet result |
-| Depth `depth32float` | Higher-precision scene depth | `depth24plus` when the adapter is a fallback, quality is `low`, or `maxTextureDimension2D < 8192` |
-| HDR canvas `rgba16float` | Extended-range presentation (`?hdr=1`, high/cinematic + HDR display) | SDR preferred canvas format, `colorSpace: 'srgb'` |
-| Canvas `usage` | `RENDER_ATTACHMENT` only (capture is 2D `drawImage` of the canvas, not a GPU copy into the swapchain) | — |
-| Canvas `viewFormats` | sRGB view of `bgra8unorm` / `rgba8unorm` for later UI blending | none on `rgba16float` HDR |
-| `?alpha=premultiplied` | Premultiplied swapchain alpha | `opaque` |
+| Feature                                    | Effect when present                                                                                                                                                               | Fallback                                                                                          |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `timestamp-query`                          | Per-pass GPU timestamps in the performance dashboard                                                                                                                              | CPU / rAF frame timing                                                                            |
+| `shader-f16`                               | Half-precision Kawase bloom downsample (`enable f16`)                                                                                                                             | f32 bloom downsample                                                                              |
+| `texture-compression-bc` / `astc` / `etc2` | BC7 / ASTC 4x4 / ETC2 Earth plates. **Requested only when `?earthmap=` selects a tier** — see below                                                                               | Uncompressed `rgba8unorm-srgb`, clamped to the 1K plates                                          |
+| `subgroups`                                | Subgroup prefix sum in the close-approach hash. **Requested only when `?ca=1` will run** (not `?ca=0`, `low`, or mobile below cinematic) — see [CONJUNCTIONS.md](CONJUNCTIONS.md) | Workgroup-memory scan, identical full-fleet result                                                |
+| Depth `depth32float`                       | Higher-precision scene depth                                                                                                                                                      | `depth24plus` when the adapter is a fallback, quality is `low`, or `maxTextureDimension2D < 8192` |
+| HDR canvas `rgba16float`                   | Extended-range presentation (`?hdr=1`, high/cinematic + HDR display)                                                                                                              | SDR preferred canvas format, `colorSpace: 'srgb'`                                                 |
+| Canvas `usage`                             | `RENDER_ATTACHMENT` only (capture is 2D `drawImage` of the canvas, not a GPU copy into the swapchain)                                                                             | —                                                                                                 |
+| Canvas `viewFormats`                       | sRGB view of `bgra8unorm` / `rgba8unorm` for later UI blending                                                                                                                    | none on `rgba16float` HDR                                                                         |
+| `?alpha=premultiplied`                     | Premultiplied swapchain alpha                                                                                                                                                     | `opaque`                                                                                          |
 
 ## GPU pass timing
 
@@ -28,21 +28,21 @@ Shader modules are cached per WGSL source. `getCompilationInfo()` is awaited dur
 
 These names are documented so later systems can add them **explicitly** to `REQUESTED_OPTIONAL_FEATURES`. Device features are frozen at `requestDevice`; enabling a new one requires `recoverContext()` (new adapter/device). Do not silently drop a required feature to make boot succeed.
 
-| Feature | When it will be requested |
-| --- | --- |
-| `float32-filterable` | rgba32float internals (not used; HDR/bloom stay `rgba16float`) |
+| Feature              | When it will be requested                                                    |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `float32-filterable` | rgba32float internals (not used; HDR/bloom stay `rgba16float`)               |
 | `bgra8unorm-storage` | Storage writes to BGRA8 (not used; capture does not copy into the swapchain) |
 
 ## Texture memory
 
 Render targets and the atmosphere LUT scale with resolution and are unchanged. The photometric Earth plates (`?earthmap=`, [EARTH_MAPS.md](EARTH_MAPS.md)) are the only large sampled textures, and they are **off by default**:
 
-| Tier | Plates | Compressed | Uncompressed fallback |
-| --- | --- | --- | --- |
-| *(default)* | 1x1 placeholders | ~0 | ~0 |
-| `low` | 1K albedo | 0.67 MB | 2.7 MB |
-| `balanced` | 2K albedo + 1K lights | 3.3 MB | 5.3 MB |
-| `high` | 4K albedo + 2K lights + 2K clouds | 16.0 MB | 5.3 MB |
+| Tier        | Plates                            | Compressed | Uncompressed fallback |
+| ----------- | --------------------------------- | ---------- | --------------------- |
+| _(default)_ | 1x1 placeholders                  | ~0         | ~0                    |
+| `low`       | 1K albedo                         | 0.67 MB    | 2.7 MB                |
+| `balanced`  | 2K albedo + 1K lights             | 3.3 MB     | 5.3 MB                |
+| `high`      | 4K albedo + 2K lights + 2K clouds | 16.0 MB    | 5.3 MB                |
 
 Totals include mip chains, which stop at 4x4 (a 2:1 equirect reaches height 2 before width 4, and no block format can hold that). On an adapter with no block format the tier is clamped to the 1K plates and the cloud sheet is dropped, so an uncompressed 4K plate — ~65 MB — never happens.
 

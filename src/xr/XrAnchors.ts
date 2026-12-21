@@ -39,10 +39,7 @@ export function cameraStateForAnchor(id: XrAnchorId, ctx: XrAnchorContext): Came
       return calculateHorizonView(DEFAULT_ANGLES, 0);
     case 'geo-overview': {
       // God-view style: sit on +X at GEO radius looking at Earth center.
-      return calculateGodView(
-        { yaw: 0, pitch: 15, distance: GEO_OVERVIEW_RADIUS_KM },
-        0,
-      );
+      return calculateGodView({ yaw: 0, pitch: 15, distance: GEO_OVERVIEW_RADIUS_KM }, 0);
     }
     case 'ground-station':
       return ctx.groundStation

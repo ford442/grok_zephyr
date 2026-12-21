@@ -46,7 +46,11 @@ import {
   loadTleCatalog,
 } from './buffer/catalogLifecycle.js';
 import { calculateCpuSatellitePosition } from './buffer/cpuPropagation.js';
-import { isSatActiveOnDay, packActiveFromDays, writeGrowthEraUniform } from './buffer/growthMask.js';
+import {
+  isSatActiveOnDay,
+  packActiveFromDays,
+  writeGrowthEraUniform,
+} from './buffer/growthMask.js';
 import { OrbitalDataStore } from './orbital/OrbitalDataStore.js';
 import { Sgp4ReanchorService } from './orbital/Sgp4ReanchorService.js';
 
@@ -196,7 +200,13 @@ export class SatelliteGPUBuffer implements SatelliteFrameBuffers {
       const data = this.sgp4.gpuSgp4Data;
       this.context
         .getDevice()
-        .queue.writeBuffer(this.buffers.sgp4Elements, 0, data.buffer, data.byteOffset, data.byteLength);
+        .queue.writeBuffer(
+          this.buffers.sgp4Elements,
+          0,
+          data.buffer,
+          data.byteOffset,
+          data.byteLength,
+        );
     }
     const plan = this.sgp4.planChunk(simTime);
     if (!plan) return;
@@ -255,13 +265,15 @@ export class SatelliteGPUBuffer implements SatelliteFrameBuffers {
   uploadExtendedElements(): void {
     if (!this.buffers) throw new Error('Buffers not initialized');
     const data = this.store.extendedElementData;
-    this.context.getDevice().queue.writeBuffer(
-      this.buffers.extendedElements,
-      0,
-      data.buffer,
-      data.byteOffset,
-      data.byteLength,
-    );
+    this.context
+      .getDevice()
+      .queue.writeBuffer(
+        this.buffers.extendedElements,
+        0,
+        data.buffer,
+        data.byteOffset,
+        data.byteLength,
+      );
   }
 
   uploadOrbitalElements(): void {

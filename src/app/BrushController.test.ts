@@ -53,8 +53,16 @@ function enabledBrush(h = host()): BrushController {
 
 describe('parseBrushParams', () => {
   it('reads ?brush and friends, clamping numbers into range', () => {
-    const p = parseBrushParams('?brush=1&brushMode=ring&brushKm=99999&brushFade=0.5&brushColor=FF8800');
-    expect(p).toEqual({ enabled: true, mode: BrushMode.RING, radiusKm: 2000, fadeSeconds: 2, color: '#ff8800' });
+    const p = parseBrushParams(
+      '?brush=1&brushMode=ring&brushKm=99999&brushFade=0.5&brushColor=FF8800',
+    );
+    expect(p).toEqual({
+      enabled: true,
+      mode: BrushMode.RING,
+      radiusKm: 2000,
+      fadeSeconds: 2,
+      color: '#ff8800',
+    });
   });
 
   it('leaves everything unset (off by default) without params', () => {
@@ -203,16 +211,35 @@ describe('tick', () => {
 });
 
 describe('HUD copy', () => {
-  const forbidden = /gravit|n-body|perturb|\bssa\b|situational awareness|collision|conjunction|avoid|track/i;
+  const forbidden =
+    /gravit|n-body|perturb|\bssa\b|situational awareness|collision|conjunction|avoid|track/i;
 
   it('never claims physics or space-safety capability', () => {
     const strings = [
       BRUSH_DISCLAIMER,
       ...[true, false].flatMap((enabled) =>
         [BrushMode.POINT, BrushMode.SPRAY, BrushMode.RING].flatMap((mode) => [
-          formatBrushStatus({ enabled, wanted: true, unavailableReason: null, qualityForcesOff: false, mode }),
-          formatBrushStatus({ enabled, wanted: true, unavailableReason: null, qualityForcesOff: true, mode }),
-          formatBrushStatus({ enabled, wanted: true, unavailableReason: 'WebGPU only', qualityForcesOff: false, mode }),
+          formatBrushStatus({
+            enabled,
+            wanted: true,
+            unavailableReason: null,
+            qualityForcesOff: false,
+            mode,
+          }),
+          formatBrushStatus({
+            enabled,
+            wanted: true,
+            unavailableReason: null,
+            qualityForcesOff: true,
+            mode,
+          }),
+          formatBrushStatus({
+            enabled,
+            wanted: true,
+            unavailableReason: 'WebGPU only',
+            qualityForcesOff: false,
+            mode,
+          }),
         ]),
       ),
     ];
@@ -227,10 +254,22 @@ describe('HUD copy', () => {
 
   it('says why it is off', () => {
     expect(
-      formatBrushStatus({ enabled: false, wanted: true, unavailableReason: null, qualityForcesOff: true, mode: 0 }),
+      formatBrushStatus({
+        enabled: false,
+        wanted: true,
+        unavailableReason: null,
+        qualityForcesOff: true,
+        mode: 0,
+      }),
     ).toBe('Brush: off on Low quality and mobile');
     expect(
-      formatBrushStatus({ enabled: false, wanted: false, unavailableReason: null, qualityForcesOff: false, mode: 0 }),
+      formatBrushStatus({
+        enabled: false,
+        wanted: false,
+        unavailableReason: null,
+        qualityForcesOff: false,
+        mode: 0,
+      }),
     ).toBe('Brush: off');
   });
 });

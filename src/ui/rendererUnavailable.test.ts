@@ -62,7 +62,7 @@ describe('rendererUnavailable', () => {
   it('reserves room for the banner and tucks the panel away without saving that choice', () => {
     stubDocument();
     lockControlsForNoRenderer('Reload.');
-    const classes = (document.body.classList as unknown as { contains: (c: string) => boolean });
+    const classes = document.body.classList as unknown as { contains: (c: string) => boolean };
     expect(classes.contains('has-status-banner')).toBe(true);
     expect(classes.contains('controls-collapsed')).toBe(true);
   });

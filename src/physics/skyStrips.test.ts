@@ -63,13 +63,28 @@ describe('patterns', () => {
   it('WAVE travels with the phase and stays in 0..1', () => {
     const pos = circular(0.3, 53 * DEG, 0.8);
     const a = stripsSample(frame(StripsMode.WAVE, { wavePhase: 0 }), 0, pos, 0.3, 53 * DEG);
-    const b = stripsSample(frame(StripsMode.WAVE, { wavePhase: 2 * Math.PI }), 0, pos, 0.3, 53 * DEG);
+    const b = stripsSample(
+      frame(StripsMode.WAVE, { wavePhase: 2 * Math.PI }),
+      0,
+      pos,
+      0.3,
+      53 * DEG,
+    );
     expect(a.intensity).toBeCloseTo(b.intensity, 9);
     // A crest at u = phase / lobes.
     const crest = circular(0.3, 53 * DEG, Math.PI / 2 / STRIPS_WAVE_LOBES);
-    expect(stripsSample(frame(StripsMode.WAVE), 0, crest, 0.3, 53 * DEG).intensity).toBeCloseTo(1, 9);
+    expect(stripsSample(frame(StripsMode.WAVE), 0, crest, 0.3, 53 * DEG).intensity).toBeCloseTo(
+      1,
+      9,
+    );
     for (let m = -3; m < 3; m += 0.37) {
-      const s = stripsSample(frame(StripsMode.WAVE, { wavePhase: 1.1 }), 0, circular(1, 0.9, m), 1, 0.9);
+      const s = stripsSample(
+        frame(StripsMode.WAVE, { wavePhase: 1.1 }),
+        0,
+        circular(1, 0.9, m),
+        1,
+        0.9,
+      );
       expect(s.intensity).toBeGreaterThanOrEqual(0);
       expect(s.intensity).toBeLessThanOrEqual(1);
     }
@@ -80,10 +95,22 @@ describe('patterns', () => {
     const pos = circular(raanHead, 0.9, 0);
     const lit = stripsSample(frame(StripsMode.CHASE, { chaseOffset: 0.5 }), 0, pos, raanHead, 0.9);
     expect(lit.intensity).toBeCloseTo(1, 6);
-    const dark = stripsSample(frame(StripsMode.CHASE, { chaseOffset: 0.5 - STRIPS_CHASE_WIDTH - 0.01 }), 0, pos, raanHead, 0.9);
+    const dark = stripsSample(
+      frame(StripsMode.CHASE, { chaseOffset: 0.5 - STRIPS_CHASE_WIDTH - 0.01 }),
+      0,
+      pos,
+      raanHead,
+      0.9,
+    );
     expect(dark.intensity).toBe(0);
     // Periodic in the offset.
-    const again = stripsSample(frame(StripsMode.CHASE, { chaseOffset: 0.5 + 1 - 1e-12 }), 0, pos, raanHead, 0.9);
+    const again = stripsSample(
+      frame(StripsMode.CHASE, { chaseOffset: 0.5 + 1 - 1e-12 }),
+      0,
+      pos,
+      raanHead,
+      0.9,
+    );
     expect(again.intensity).toBeCloseTo(lit.intensity, 6);
   });
 
@@ -99,7 +126,13 @@ describe('patterns', () => {
     let lit = 0;
     const n = 20000;
     for (let i = 0; i < n; i++) {
-      const s = stripsSample(frame(StripsMode.SPARKLE, { seed: 7, sparkleBucket: 3 }), i, [R, 0, 0], 0, 0);
+      const s = stripsSample(
+        frame(StripsMode.SPARKLE, { seed: 7, sparkleBucket: 3 }),
+        i,
+        [R, 0, 0],
+        0,
+        0,
+      );
       if (s.intensity > 0) lit++;
     }
     expect(lit / n).toBeGreaterThan(STRIPS_SPARKLE_DENSITY * 0.8);
@@ -185,7 +218,18 @@ describe('GPU mirror', () => {
     expect(Array.from(u32.slice(0, 5))).toEqual([2, 9, 0x123456, 0xabcdef, 77]);
     expect(Array.from(f32.slice(5, 10))).toEqual([1.5, 0.25, 0.5, 0.75, 0.125]);
     // Field order in the WGSL struct.
-    const order = ['mode', 'seed', 'color_a', 'color_b', 'sparkle_bucket', 'wave_phase', 'chase_offset', 'sparkle_frac', 'bass', 'presence'];
+    const order = [
+      'mode',
+      'seed',
+      'color_a',
+      'color_b',
+      'sparkle_bucket',
+      'wave_phase',
+      'chase_offset',
+      'sparkle_frac',
+      'bass',
+      'presence',
+    ];
     const idx = order.map((f) => WGSL.indexOf(`  ${f} `));
     expect(idx.every((v, i) => v > 0 && (i === 0 || v > idx[i - 1]))).toBe(true);
   });

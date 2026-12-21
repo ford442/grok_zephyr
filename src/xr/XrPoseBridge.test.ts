@@ -74,10 +74,22 @@ function glEyeProjection(
   const tb = 1 / (top - bottom);
   const nf = 1 / (near - far);
   return new Float32Array([
-    2 * near * rl, 0, 0, 0,
-    0, 2 * near * tb, 0, 0,
-    (right + left) * rl, (top + bottom) * tb, (far + near) * nf, -1,
-    0, 0, 2 * far * near * nf, 0,
+    2 * near * rl,
+    0,
+    0,
+    0,
+    0,
+    2 * near * tb,
+    0,
+    0,
+    (right + left) * rl,
+    (top + bottom) * tb,
+    (far + near) * nf,
+    -1,
+    0,
+    0,
+    2 * far * near * nf,
+    0,
   ]);
 }
 

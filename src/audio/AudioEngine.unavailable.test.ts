@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AUDIO_NO_DEVICE_REASON, AUDIO_NO_SUPPORT_REASON, AudioEngine } from '@/audio/AudioEngine.js';
+import {
+  AUDIO_NO_DEVICE_REASON,
+  AUDIO_NO_SUPPORT_REASON,
+  AudioEngine,
+} from '@/audio/AudioEngine.js';
 
 function stubStorage(): void {
   const store = new Map<string, string>();

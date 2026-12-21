@@ -88,7 +88,11 @@ export class Sgp4WorkerClient {
     return this.deepSpace;
   }
 
-  async propagatePacked(unixMs: number, start: number, count: number): Promise<Sgp4PropagatePacked> {
+  async propagatePacked(
+    unixMs: number,
+    start: number,
+    count: number,
+  ): Promise<Sgp4PropagatePacked> {
     if (this.worker) {
       const response = await this.request({
         type: 'propagatePackedKeplerian',

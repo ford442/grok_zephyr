@@ -338,9 +338,18 @@ export function calculateStationGroundView(
   const az = cameraAngles.yaw * MATH.DEG_TO_RAD;
   const elevation = cameraAngles.pitch * MATH.DEG_TO_RAD;
   const horizontal = v3add(v3scale(north, Math.cos(az)), v3scale(east, Math.sin(az)));
-  const look = v3norm(v3add(v3scale(horizontal, Math.cos(elevation)), v3scale(up, Math.sin(elevation))));
+  const look = v3norm(
+    v3add(v3scale(horizontal, Math.cos(elevation)), v3scale(up, Math.sin(elevation))),
+  );
   const position = v3add(frame.positionEciKm, v3scale(up, 0.1));
-  return { position, target: v3add(position, v3scale(look, 10000)), up, fov: CAMERA.DEFAULT_FOV, near: 0.1, far: CAMERA.FAR_PLANE };
+  return {
+    position,
+    target: v3add(position, v3scale(look, 10000)),
+    up,
+    fov: CAMERA.DEFAULT_FOV,
+    near: 0.1,
+    far: CAMERA.FAR_PLANE,
+  };
 }
 
 export function calculateSkylineView(cameraAngles: CameraAngles): CameraState {

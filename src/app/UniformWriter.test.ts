@@ -100,8 +100,12 @@ describe('packSceneUniforms', () => {
     expect(lPos[1]).toBeCloseTo(anchor.position[1], 1);
     expect(lPos[2]).toBeCloseTo(anchor.position[2], 1);
 
-    expect(f32At(l, 'frustum', 24)).toEqual(left.frustum.flatMap((p) => Array.from(p)).map(Math.fround));
-    expect(f32At(r, 'frustum', 24)).toEqual(right.frustum.flatMap((p) => Array.from(p)).map(Math.fround));
+    expect(f32At(l, 'frustum', 24)).toEqual(
+      left.frustum.flatMap((p) => Array.from(p)).map(Math.fround),
+    );
+    expect(f32At(r, 'frustum', 24)).toEqual(
+      right.frustum.flatMap((p) => Array.from(p)).map(Math.fround),
+    );
     expect(f32At(l, 'screen_size', 2)).toEqual([1832, 1920]);
   });
 

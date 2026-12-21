@@ -117,7 +117,10 @@ export function deriveCatalogEpoch(tles: TLEData[]): Date | null {
 
 export function formatTLEEpoch(epoch: Date | null): string {
   if (!epoch) return '—';
-  return epoch.toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC');
+  return epoch
+    .toISOString()
+    .replace('T', ' ')
+    .replace(/\.\d{3}Z$/, ' UTC');
 }
 
 export function formatDataAge(fetchedAt: number | null, now = Date.now()): string {
@@ -316,7 +319,10 @@ async function acquireNetworkCatalog(
     };
   } catch (err) {
     sessionFetchedGroups.add(cacheKey);
-    console.warn(`[GrokZephyr] TLE network fetch failed for ${catalogId}, using bundled sample:`, err);
+    console.warn(
+      `[GrokZephyr] TLE network fetch failed for ${catalogId}, using bundled sample:`,
+      err,
+    );
     const fallback = await acquireBundledCatalog(catalogId);
     return {
       ...fallback,

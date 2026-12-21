@@ -9,9 +9,7 @@
 import type { ViewMode } from '@/types/index.js';
 
 export type ShortcutAction =
-  | { kind: 'view'; mode: ViewMode }
-  | { kind: 'help-toggle' }
-  | { kind: 'help-close' };
+  { kind: 'view'; mode: ViewMode } | { kind: 'help-toggle' } | { kind: 'help-close' };
 
 /** The number-key order shown in the shortcut overlay. */
 export const VIEW_SHORTCUTS: readonly { key: string; mode: ViewMode; label: string }[] = [

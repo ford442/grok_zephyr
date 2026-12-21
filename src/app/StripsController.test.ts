@@ -106,7 +106,9 @@ describe('StripsController', () => {
 
     const sparkle = enabled(StripsMode.SPARKLE);
     expect(modeOf(sparkle.tick(1 / 60, QUIET))).toBe(StripsMode.SPARKLE);
-    expect(modeOf(sparkle.tick(1 / 60, { bands: null, reducedMotion: true }))).toBe(StripsMode.CLEAR);
+    expect(modeOf(sparkle.tick(1 / 60, { bands: null, reducedMotion: true }))).toBe(
+      StripsMode.CLEAR,
+    );
     expect(sparkle.tick(1 / 60, { bands: null, reducedMotion: true })).toBeNull();
   });
 
@@ -150,7 +152,10 @@ describe('AudioEngine bands', () => {
     const bins = new Uint8Array(fftSize / 2);
     bins.fill(255, 1, 4); // ~47–141 Hz
     expect(bandLevels(bins, sampleRate, fftSize)).toEqual({ bass: 1, presence: 0 });
-    expect(bandLevels(new Uint8Array(fftSize / 2), sampleRate, fftSize)).toEqual({ bass: 0, presence: 0 });
+    expect(bandLevels(new Uint8Array(fftSize / 2), sampleRate, fftSize)).toEqual({
+      bass: 0,
+      presence: 0,
+    });
   });
 });
 

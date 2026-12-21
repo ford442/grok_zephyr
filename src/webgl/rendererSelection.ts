@@ -36,9 +36,7 @@ const TRUTHY = new Set(['1', 'true', 'on', 'yes']);
 const FALSY = new Set(['0', 'false', 'off', 'no']);
 
 /** Resolve the backend and how it was selected from URL + localStorage. */
-export function resolveRendererChoice(
-  search: string = window.location.search,
-): RendererChoice {
+export function resolveRendererChoice(search: string = window.location.search): RendererChoice {
   const params = new URLSearchParams(search);
   const urlValue = params.get('renderer')?.toLowerCase();
 

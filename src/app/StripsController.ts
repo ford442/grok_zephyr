@@ -65,8 +65,7 @@ export function parseStripsParams(search: string): StripsUrlState {
 }
 
 /** Shown under the controls. Deliberately about light and nothing else. */
-export const STRIPS_DISCLAIMER =
-  'Light show only — changes how satellites glow, not what they do.';
+export const STRIPS_DISCLAIMER = 'Light show only — changes how satellites glow, not what they do.';
 
 export function formatStripsStatus(state: {
   enabled: boolean;
@@ -81,11 +80,17 @@ export function formatStripsStatus(state: {
   if (state.wanted && state.qualityForcesOff) return 'Strips: off on Low quality and mobile';
   if (!state.enabled) return 'Strips: off';
   const name = STRIPS_MODE_NAMES[state.mode];
-  if (state.reducedMotion && (state.mode === StripsMode.BEAT || state.mode === StripsMode.SPARKLE)) {
+  if (
+    state.reducedMotion &&
+    (state.mode === StripsMode.BEAT || state.mode === StripsMode.SPARKLE)
+  ) {
     return `Strips: ${name} · paused for reduced motion`;
   }
-  if (state.mode === StripsMode.BEAT && !state.audioLive) return 'Strips: beat · unmute audio to drive it';
-  return state.reducedMotion ? `Strips: ${name} · held still for reduced motion` : `Strips: ${name}`;
+  if (state.mode === StripsMode.BEAT && !state.audioLive)
+    return 'Strips: beat · unmute audio to drive it';
+  return state.reducedMotion
+    ? `Strips: ${name} · held still for reduced motion`
+    : `Strips: ${name}`;
 }
 
 export interface StripsTickInput {
@@ -188,11 +193,15 @@ function reducedMotion(rt: AppRuntime): boolean {
  * Refresh the toggle and status line. FrameLoop calls it every frame with the
  * live audio state; the DOM is only written when the text changes.
  */
-export function syncStrips(rt: AppRuntime, audioLive: boolean = rt.audio.getBands() !== null): void {
+export function syncStrips(
+  rt: AppRuntime,
+  audioLive: boolean = rt.audio.getBands() !== null,
+): void {
   const strips = rt.strips;
   const wasEnabled = strips.enabled;
   strips.resolveEnabled();
-  if (strips.enabled !== wasEnabled || strips.lastStatus === null) rt.ui.setStripsEnabled(strips.enabled);
+  if (strips.enabled !== wasEnabled || strips.lastStatus === null)
+    rt.ui.setStripsEnabled(strips.enabled);
   const status = formatStripsStatus({
     enabled: strips.enabled,
     wanted: strips.userOverride ?? false,

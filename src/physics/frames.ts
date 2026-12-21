@@ -22,7 +22,7 @@ export function gmstRad(jd: number): number {
     67310.54841 + (876600 * 3600 + 8640184.812866) * t + 0.093104 * t * t - 6.2e-6 * t * t * t;
   const turns = seconds / 86400;
   const frac = turns - Math.floor(turns);
-  return ((frac % 1) + 1) % 1 * Math.PI * 2;
+  return (((frac % 1) + 1) % 1) * Math.PI * 2;
 }
 
 export function rotateZ(
@@ -68,7 +68,11 @@ export type EarthRotationMode = 'art' | 'gmst';
  *   same angle `GroundStation.ts` uses for ECEF↔ECI, so a station's zenith
  *   and the sampled surface agree.
  */
-export function earthRotationRad(mode: EarthRotationMode, simTimeSec: number, utcMs: number): number {
+export function earthRotationRad(
+  mode: EarthRotationMode,
+  simTimeSec: number,
+  utcMs: number,
+): number {
   if (mode === 'gmst') return gmstRad(unixMsToJulianDate(utcMs));
   return -((simTimeSec / ART_EARTH_SIDEREAL_PERIOD_SEC) * Math.PI * 2);
 }
@@ -111,7 +115,10 @@ export function mat3Transpose(m: Mat3): Mat3 {
   return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 }
 
-export function mat3MulVec(m: Mat3, v: readonly [number, number, number]): [number, number, number] {
+export function mat3MulVec(
+  m: Mat3,
+  v: readonly [number, number, number],
+): [number, number, number] {
   return [
     m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
     m[3] * v[0] + m[4] * v[1] + m[5] * v[2],

@@ -11,10 +11,7 @@
  */
 
 import type { AppRuntime } from '@/app/AppRuntime.js';
-import {
-  encodeViewDependentScene,
-  encodeViewIndependentCompute,
-} from '@/app/FrameLoop.js';
+import { encodeViewDependentScene, encodeViewIndependentCompute } from '@/app/FrameLoop.js';
 import { recordTrailSamplesForCamera } from '@/app/frameLoop/trails.js';
 import { resizeRenderTargets } from '@/app/MobilePresentation.js';
 import {
@@ -76,11 +73,7 @@ interface XrEye {
   subImage: XRGPUSubImage;
 }
 
-function collectEyes(
-  pose: XRViewerPose,
-  stage: Float32Array,
-  res: XrGpuSessionResources,
-): XrEye[] {
+function collectEyes(pose: XRViewerPose, stage: Float32Array, res: XrGpuSessionResources): XrEye[] {
   const { binding, layer } = res.presentation;
   const eyes: XrEye[] = [];
   for (const view of pose.views) {

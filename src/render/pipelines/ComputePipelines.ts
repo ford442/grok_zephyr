@@ -6,7 +6,8 @@ import type { PipelineBuildArgs } from './pipelineLayouts.js';
 export async function createComputePipelines({ context, layouts, modules }: PipelineBuildArgs) {
   const depthFormat = context.getDepthFormat();
   const fleet = fleetPipelineConstants();
-  const [compute,
+  const [
+    compute,
     beamCompute,
     islCompute,
     islFiber,
@@ -27,11 +28,16 @@ export async function createComputePipelines({ context, layouts, modules }: Pipe
     trailExpand,
     trailExpandFinalize,
     autoExposureHistogram,
-    autoExposureAdapt] = await Promise.all([
+    autoExposureAdapt,
+  ] = await Promise.all([
     context.createComputePipelineAsync({
       label: 'orbital',
       layout: layouts.computeLayout,
-      compute: { module: modules.orbital, entryPoint: 'main', constants: { ...fleet, ...shellPipelineConstants() } },
+      compute: {
+        module: modules.orbital,
+        entryPoint: 'main',
+        constants: { ...fleet, ...shellPipelineConstants() },
+      },
     }),
     context.createComputePipelineAsync({
       label: 'beam-compute',
@@ -138,17 +144,23 @@ export async function createComputePipelines({ context, layouts, modules }: Pipe
     }),
     context.createComputePipelineAsync({
       label: 'satellite-cull-sats',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.satelliteCullLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.satelliteCullLayout],
+      }),
       compute: { module: modules.satelliteCull, entryPoint: 'cull_satellites', constants: fleet },
     }),
     context.createComputePipelineAsync({
       label: 'satellite-cull-beams',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.satelliteCullLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.satelliteCullLayout],
+      }),
       compute: { module: modules.satelliteCull, entryPoint: 'cull_beams', constants: fleet },
     }),
     context.createComputePipelineAsync({
       label: 'satellite-cull-finalize',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.satelliteCullLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.satelliteCullLayout],
+      }),
       compute: { module: modules.satelliteCull, entryPoint: 'finalize_indirect', constants: fleet },
     }),
     context.createComputePipelineAsync({
@@ -163,14 +175,41 @@ export async function createComputePipelines({ context, layouts, modules }: Pipe
     }),
     context.createComputePipelineAsync({
       label: 'auto-exposure-histogram',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.autoExposureHistogramLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.autoExposureHistogramLayout],
+      }),
       compute: { module: modules.autoExposureHistogram, entryPoint: 'main' },
     }),
     context.createComputePipelineAsync({
       label: 'auto-exposure-adapt',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.autoExposureAdaptLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.autoExposureAdaptLayout],
+      }),
       compute: { module: modules.autoExposureAdapt, entryPoint: 'main' },
-    })
+    }),
   ]);
-  return { compute, beamCompute, islCompute, islFiber, conjunctionClear, conjunctionCount, conjunctionScanBlocks, conjunctionScanSums, conjunctionScanAdd, conjunctionScatter, conjunctionPairs, conjunctionDraw, conjunctionDensity, brushPaint, skyStrips, satelliteCullSats, satelliteCullBeams, satelliteCullFinalize, trailExpand, trailExpandFinalize, autoExposureHistogram, autoExposureAdapt };
+  return {
+    compute,
+    beamCompute,
+    islCompute,
+    islFiber,
+    conjunctionClear,
+    conjunctionCount,
+    conjunctionScanBlocks,
+    conjunctionScanSums,
+    conjunctionScanAdd,
+    conjunctionScatter,
+    conjunctionPairs,
+    conjunctionDraw,
+    conjunctionDensity,
+    brushPaint,
+    skyStrips,
+    satelliteCullSats,
+    satelliteCullBeams,
+    satelliteCullFinalize,
+    trailExpand,
+    trailExpandFinalize,
+    autoExposureHistogram,
+    autoExposureAdapt,
+  };
 }

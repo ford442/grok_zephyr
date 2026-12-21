@@ -32,7 +32,9 @@ export const CONJUNCTION_SCAN_BLOCK = 1024;
  * requestDevice — same rule as EARTH_MAP_OPTIONAL_FEATURES). Without it the
  * workgroup-memory scan gives the identical result.
  */
-export const CONJUNCTION_OPTIONAL_FEATURES = ['subgroups'] as const satisfies readonly GPUFeatureName[];
+export const CONJUNCTION_OPTIONAL_FEATURES = [
+  'subgroups',
+] as const satisfies readonly GPUFeatureName[];
 
 export const DEFAULT_CONJUNCTION_THRESHOLD_KM = 5;
 export const MIN_CONJUNCTION_THRESHOLD_KM = 0.5;

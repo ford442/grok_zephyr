@@ -8,17 +8,17 @@ no covariance, no CDMs, no screening volumes, and no maneuver logic. The UI says
 so in every state; `ConjunctionController.test.ts` asserts the copy never claims
 operational collision avoidance.
 
-| Mode | What a pair count means |
-| --- | --- |
-| Procedural Walker shells (default) | A property of the art-directed shell spacing. Illustrative only. |
-| `?tle=…` + realism | SGP4-anchored real orbits — still not conjunction-grade. TEME is treated as GCRF, which [FRAMES.md](FRAMES.md) puts at tens of arcseconds, occasionally ~1 arcminute. |
+| Mode                               | What a pair count means                                                                                                                                               |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Procedural Walker shells (default) | A property of the art-directed shell spacing. Illustrative only.                                                                                                      |
+| `?tle=…` + realism                 | SGP4-anchored real orbits — still not conjunction-grade. TEME is treated as GCRF, which [FRAMES.md](FRAMES.md) puts at tens of arcseconds, occasionally ~1 arcminute. |
 
 ## URL
 
-| Param | Meaning |
-| --- | --- |
-| `?ca=0\|1` | Enable the pass. Default off. |
-| `?caKm=<n>` | Threshold in km, clamped to 0.5–100. |
+| Param             | Meaning                                  |
+| ----------------- | ---------------------------------------- |
+| `?ca=0\|1`        | Enable the pass. Default off.            |
+| `?caKm=<n>`       | Threshold in km, clamped to 0.5–100.     |
 | `?caDensity=0\|1` | Shell-density heat overlay. Default off. |
 
 Off by default, forced off on `low` quality and on mobile below `cinematic`
@@ -90,21 +90,21 @@ allocation, `assertBufferBudget`, `getMemoryUsage` and this pass.
 
 The table is `B = nextPow2(N)` buckets, clamped to 2^12–2^19:
 
-| Buffer | Size at 1M |
-| --- | --- |
-| `binCounts` (B × 4) | 2 MB |
-| `binOffsets` (B × 4) | 2 MB |
-| `sorted` (N × 4) | 4 MB |
-| `blockSums` (B / 1024 × 4) | 2 KB |
-| pairs (4096 × 32) | 128 KB |
-| **Total** | **8.13 MB** |
+| Buffer                     | Size at 1M  |
+| -------------------------- | ----------- |
+| `binCounts` (B × 4)        | 2 MB        |
+| `binOffsets` (B × 4)       | 2 MB        |
+| `sorted` (N × 4)           | 4 MB        |
+| `blockSums` (B / 1024 × 4) | 2 KB        |
+| pairs (4096 × 32)          | 128 KB      |
+| **Total**                  | **8.13 MB** |
 
-| Fleet | Satellite buffers | Free | Conjunction pass |
-| --- | --- | --- | --- |
-| 262,144 | ~26 MB | ~102 MB | 3.1 MB |
-| 1,048,576 (high) | ~84 MB | ~44 MB | 8.1 MB — fits |
-| 1,048,576 (cinematic) | ~97 MB | ~31 MB | 8.1 MB — fits |
-| 1,048,576 (cinematic + `doubleBuffer`) | ~113 MB | ~15 MB | 8.1 MB — fits |
+| Fleet                                  | Satellite buffers | Free    | Conjunction pass |
+| -------------------------------------- | ----------------- | ------- | ---------------- |
+| 262,144                                | ~26 MB            | ~102 MB | 3.1 MB           |
+| 1,048,576 (high)                       | ~84 MB            | ~44 MB  | 8.1 MB — fits    |
+| 1,048,576 (cinematic)                  | ~97 MB            | ~31 MB  | 8.1 MB — fits    |
+| 1,048,576 (cinematic + `doubleBuffer`) | ~113 MB           | ~15 MB  | 8.1 MB — fits    |
 
 The buffers are still allocated **on first enable, never at boot**, measured
 against the buffers actually allocated. If they do not fit (less than
@@ -156,14 +156,14 @@ same cells the pair test uses.
 
 ## Files
 
-| File | Role |
-| --- | --- |
-| `src/physics/conjunctionHash.ts` | CPU reference — hash authority, brute-force-checked |
-| `src/shaders/compute/conjunction.wgsl` | `clear_bins` / `count_sats` / `scatter_sats` / `find_pairs` |
-| `src/shaders/compute/conjunctionScan*.wgsl` | Bucket prefix sum — workgroup and `subgroups` variants |
-| `src/shaders/render/conjunction.wgsl` | Amber→red pair markers, pulsed |
-| `src/shaders/render/conjunctionDensity.ts` | Viridis occupancy overlay |
-| `src/render/ConjunctionBuffers.ts` | Lazy allocation + budget guard + readback |
-| `src/render/passes/ConjunctionPass.ts` | Pass encoders |
-| `src/app/ConjunctionController.ts` | Toggle, threshold, quality policy, HUD copy, `subgroups` request |
-| `src/types/conjunction.ts` | Caps and budget arithmetic |
+| File                                        | Role                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------- |
+| `src/physics/conjunctionHash.ts`            | CPU reference — hash authority, brute-force-checked              |
+| `src/shaders/compute/conjunction.wgsl`      | `clear_bins` / `count_sats` / `scatter_sats` / `find_pairs`      |
+| `src/shaders/compute/conjunctionScan*.wgsl` | Bucket prefix sum — workgroup and `subgroups` variants           |
+| `src/shaders/render/conjunction.wgsl`       | Amber→red pair markers, pulsed                                   |
+| `src/shaders/render/conjunctionDensity.ts`  | Viridis occupancy overlay                                        |
+| `src/render/ConjunctionBuffers.ts`          | Lazy allocation + budget guard + readback                        |
+| `src/render/passes/ConjunctionPass.ts`      | Pass encoders                                                    |
+| `src/app/ConjunctionController.ts`          | Toggle, threshold, quality policy, HUD copy, `subgroups` request |
+| `src/types/conjunction.ts`                  | Caps and budget arithmetic                                       |

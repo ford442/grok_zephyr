@@ -72,7 +72,8 @@ export function decodeStarCatalog(buffer: ArrayBuffer): StarCatalog {
   const header = new DataView(buffer, 0, HEADER_BYTES);
   if (header.getUint32(0, true) !== SKY_CATALOG_MAGIC) throw new Error('sky catalog: bad magic');
   const version = header.getUint32(4, true);
-  if (version !== SKY_CATALOG_VERSION) throw new Error(`sky catalog: unsupported version ${version}`);
+  if (version !== SKY_CATALOG_VERSION)
+    throw new Error(`sky catalog: unsupported version ${version}`);
   const count = header.getUint32(8, true);
   const magLimit = header.getUint32(12, true) / 1000;
   if (count === 0 || buffer.byteLength < HEADER_BYTES + count * STAR_BYTES) {
@@ -120,9 +121,7 @@ export function skyFrameMatrix(options: {
  * one is. The WGSL literal is the transpose (WGSL matrices are column-major).
  */
 export const ICRS_TO_LEGACY_GALACTIC: Mat3 = [
-  0.543221, -0.38335, 0.746963,
-  -0.39188, 0.671051, 0.629381,
-  -0.742523, -0.634613, 0.214301,
+  0.543221, -0.38335, 0.746963, -0.39188, 0.671051, 0.629381, -0.742523, -0.634613, 0.214301,
 ];
 
 /** The pole `renderMilkyWay` hardcodes (normalized in the shader). */
@@ -176,7 +175,8 @@ export function projectStarToNdc(
     frame[3] * dir[0] + frame[4] * dir[1] + frame[5] * dir[2],
     frame[6] * dir[0] + frame[7] * dir[1] + frame[8] * dir[2],
   ];
-  const clip = (row: number) => viewProj[row] * d[0] + viewProj[4 + row] * d[1] + viewProj[8 + row] * d[2];
+  const clip = (row: number) =>
+    viewProj[row] * d[0] + viewProj[4 + row] * d[1] + viewProj[8 + row] * d[2];
   const w = clip(3);
   if (w <= 0) return null;
   return [clip(0) / w, clip(1) / w];

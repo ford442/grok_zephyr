@@ -107,11 +107,7 @@ export class FocusManager {
   }
 
   /** Highlight + inspector without changing camera mode. */
-  showSelection(
-    selection: FocusSelection,
-    catalog: SatelliteCatalog,
-    simTime: number,
-  ): void {
+  showSelection(selection: FocusSelection, catalog: SatelliteCatalog, simTime: number): void {
     this.selectedIndex = selection.index;
     this.catalog = catalog;
     this.catalogSimTime = simTime;

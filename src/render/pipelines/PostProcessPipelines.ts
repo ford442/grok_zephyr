@@ -3,7 +3,8 @@ import type { PipelineBuildArgs } from './pipelineLayouts.js';
 
 export async function createPostProcessPipelines({ context, layouts, modules }: PipelineBuildArgs) {
   const surfaceFormat = context.getFormat();
-  const [bloomThreshold,
+  const [
+    bloomThreshold,
     bloomBlur,
     bloomDownsample,
     bloomUpsample,
@@ -12,7 +13,8 @@ export async function createPostProcessPipelines({ context, layouts, modules }: 
     dofBlurH,
     dofBlurV,
     dofComposite,
-    motionBlur] = await Promise.all([
+    motionBlur,
+  ] = await Promise.all([
     context.createRenderPipelineAsync({
       label: 'bloom-threshold',
       layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.thresholdLayout] }),
@@ -78,7 +80,9 @@ export async function createPostProcessPipelines({ context, layouts, modules }: 
     }),
     context.createRenderPipelineAsync({
       label: 'dof-downsample',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.dofDownsampleLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.dofDownsampleLayout],
+      }),
       vertex: { module: modules.dofDownsample, entryPoint: 'vs' },
       fragment: {
         module: modules.dofDownsample,
@@ -111,7 +115,9 @@ export async function createPostProcessPipelines({ context, layouts, modules }: 
     }),
     context.createRenderPipelineAsync({
       label: 'dof-composite',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.dofCompositeLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.dofCompositeLayout],
+      }),
       vertex: { module: modules.dofComposite, entryPoint: 'vs' },
       fragment: {
         module: modules.dofComposite,
@@ -130,7 +136,18 @@ export async function createPostProcessPipelines({ context, layouts, modules }: 
         targets: [{ format: 'rgba16float' }],
       },
       primitive: { topology: 'triangle-list' },
-    })
+    }),
   ]);
-  return { bloomThreshold, bloomBlur, bloomDownsample, bloomUpsample, composite, dofDownsample, dofBlurH, dofBlurV, dofComposite, motionBlur };
+  return {
+    bloomThreshold,
+    bloomBlur,
+    bloomDownsample,
+    bloomUpsample,
+    composite,
+    dofDownsample,
+    dofBlurH,
+    dofBlurV,
+    dofComposite,
+    motionBlur,
+  };
 }

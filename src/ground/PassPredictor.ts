@@ -2,7 +2,14 @@ import type { Vec3 } from '@/types/index.js';
 import { elevationDeg, type GroundStation } from './GroundStation.js';
 
 export type SatellitePassMethod = 'sgp4-wasm' | 'sgp4-js' | 'keplerian-approximate';
-export interface SatellitePass { aosUtcMs: number; losUtcMs: number; maxUtcMs: number; maxElevationDeg: number; inProgress: boolean; method: SatellitePassMethod }
+export interface SatellitePass {
+  aosUtcMs: number;
+  losUtcMs: number;
+  maxUtcMs: number;
+  maxElevationDeg: number;
+  inProgress: boolean;
+  method: SatellitePassMethod;
+}
 export interface PassPredictionOptions {
   startUtcMs: number;
   station: GroundStation;
@@ -16,25 +23,42 @@ export interface PassPredictionOptions {
 }
 
 const STEP_MS = 30000;
-async function yieldTask(): Promise<void> { await new Promise<void>((resolve) => setTimeout(resolve, 0)); }
+async function yieldTask(): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
 
-function refineCrossing(options: PassPredictionOptions, lo: number, hi: number, rising: boolean): number {
+function refineCrossing(
+  options: PassPredictionOptions,
+  lo: number,
+  hi: number,
+  rising: boolean,
+): number {
   while (hi - lo > 1000) {
     const mid = Math.floor((lo + hi) / 2);
-    const pos = options.positionAtUtc(mid); if (!pos) break;
+    const pos = options.positionAtUtc(mid);
+    if (!pos) break;
     const above = elevationDeg(options.station, pos, mid) >= options.station.minimumElevationDeg;
-    if (above === rising) hi = mid; else lo = mid;
+    if (above === rising) hi = mid;
+    else lo = mid;
   }
   return Math.round(hi / 1000) * 1000;
 }
 
-function maximize(options: PassPredictionOptions, aos: number, los: number): { utcMs: number; elevation: number } {
-  let lo = aos, hi = los;
+function maximize(
+  options: PassPredictionOptions,
+  aos: number,
+  los: number,
+): { utcMs: number; elevation: number } {
+  let lo = aos,
+    hi = los;
   for (let i = 0; i < 24 && hi - lo > 1000; i++) {
-    const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;
-    const pa = options.positionAtUtc(a), pb = options.positionAtUtc(b);
+    const a = lo + (hi - lo) / 3,
+      b = hi - (hi - lo) / 3;
+    const pa = options.positionAtUtc(a),
+      pb = options.positionAtUtc(b);
     if (!pa || !pb) break;
-    if (elevationDeg(options.station, pa, a) < elevationDeg(options.station, pb, b)) lo = a; else hi = b;
+    if (elevationDeg(options.station, pa, a) < elevationDeg(options.station, pb, b)) lo = a;
+    else hi = b;
   }
   const utcMs = Math.round((lo + hi) / 2000) * 1000;
   const pos = options.positionAtUtc(utcMs);

@@ -13,8 +13,14 @@ import {
   rgbFromRgb332,
 } from './animScratchPacking.js';
 
-const WGSL = readFileSync(new URL('../shaders/compute/animScratchPack.wgsl', import.meta.url), 'utf8');
-const SAT_WGSL = readFileSync(new URL('../shaders/render/satellites.wgsl', import.meta.url), 'utf8');
+const WGSL = readFileSync(
+  new URL('../shaders/compute/animScratchPack.wgsl', import.meta.url),
+  'utf8',
+);
+const SAT_WGSL = readFileSync(
+  new URL('../shaders/render/satellites.wgsl', import.meta.url),
+  'utf8',
+);
 
 function wgslConst(name: string): number {
   const m = new RegExp(`const ${name}: u32 = ([0-9]+)u;`).exec(WGSL);
@@ -80,6 +86,8 @@ describe('RGB332', () => {
 describe('satellite shader', () => {
   it('decodes both halves through the shared include, strips under brush', () => {
     expect(SAT_WGSL).toContain('#import "../compute/animScratchPack.wgsl"');
-    expect(SAT_WGSL).toContain('array<u32, 2>(ANIM_SCRATCH_STRIPS_SHIFT, ANIM_SCRATCH_BRUSH_SHIFT)');
+    expect(SAT_WGSL).toContain(
+      'array<u32, 2>(ANIM_SCRATCH_STRIPS_SHIFT, ANIM_SCRATCH_BRUSH_SHIFT)',
+    );
   });
 });

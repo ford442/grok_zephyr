@@ -6,7 +6,6 @@ import type { Vec3 } from '@/types/index.js';
 import { CONSTANTS } from '@/types/constants.js';
 import { earthRotationRad } from '@/physics/frames.js';
 
-
 /**
  * ECI position → body-fixed lat/lon, for the satellite HUD readout ("over Seattle").
  * Uses the ART-mode rotation angle from `earthRotationRad()` (src/physics/frames.ts)
@@ -15,7 +14,10 @@ import { earthRotationRad } from '@/physics/frames.js';
  * switch to true GMST; this HUD readout intentionally stays ART-only since it
  * has no UTC available at the call site (SatelliteCatalog.buildLiveMetadata).
  */
-export function eciPositionToLatLon(position: Vec3, simTimeSec: number): { lat: number; lon: number } {
+export function eciPositionToLatLon(
+  position: Vec3,
+  simTimeSec: number,
+): { lat: number; lon: number } {
   const angle = earthRotationRad('art', simTimeSec, 0);
   const c = Math.cos(angle);
   const s = Math.sin(angle);

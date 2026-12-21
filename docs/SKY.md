@@ -13,11 +13,11 @@ visual-regression URL unchanged.
 
 ## URL
 
-| Value | Sky |
-| --- | --- |
-| *(absent)* / `proc` / anything unknown | procedural (today's shader) |
-| `hip` / `hipparcos` / `catalog` | Hipparcos catalog over a procedural background |
-| `auto` / `on` | `hip` on the `high` and `cinematic` presets, `proc` on `low` / `balanced` |
+| Value                                  | Sky                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| _(absent)_ / `proc` / anything unknown | procedural (today's shader)                                               |
+| `hip` / `hipparcos` / `catalog`        | Hipparcos catalog over a procedural background                            |
+| `auto` / `on`                          | `hip` on the `high` and `cinematic` presets, `proc` on `low` / `balanced` |
 
 The mode is resolved once in `bootWebGPU` (next to `?earthmap=`) and is fixed
 for the session. If the fetch or decode fails, the app logs
@@ -109,10 +109,10 @@ date** by default (see [FRAMES.md](FRAMES.md)), which in 2026 is rotated about
 0.37° from J2000 by precession — far more than a pixel. `SkyCatalogSettings`
 therefore carries a 3×3 ICRS → render rotation:
 
-| Condition | Matrix |
-| --- | --- |
-| `?frame=gcrf` **and** `?sun=astro` (re-anchors are GCRF) | identity |
-| otherwise | `gcrfToTemeMatrix(jd(simUtcMs))` |
+| Condition                                                | Matrix                           |
+| -------------------------------------------------------- | -------------------------------- |
+| `?frame=gcrf` **and** `?sun=astro` (re-anchors are GCRF) | identity                         |
+| otherwise                                                | `gcrfToTemeMatrix(jd(simUtcMs))` |
 
 `gcrfToTemeMatrix` (`src/physics/frames.ts`) is the transpose of a line-for-line
 TS port of `temeToGcrfMatrix` in `native/wasm/teme_gcrf.hpp`. It uses IAU-76

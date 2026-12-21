@@ -18,9 +18,7 @@ function createMockDevice(): GPUDevice {
   } as unknown as GPUDevice;
 }
 
-function createMockShaderModule(
-  messages: GPUCompilationMessage[],
-): GPUShaderModule {
+function createMockShaderModule(messages: GPUCompilationMessage[]): GPUShaderModule {
   return {
     getCompilationInfo: vi.fn(() => Promise.resolve({ messages })),
   } as unknown as GPUShaderModule;

@@ -43,13 +43,15 @@ export async function loadSatelliteAtlas(
           label: 'satellite-atlas',
           size: [image.width, image.height],
           format: 'rgba8unorm',
-          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+          usage:
+            GPUTextureUsage.TEXTURE_BINDING |
+            GPUTextureUsage.COPY_DST |
+            GPUTextureUsage.RENDER_ATTACHMENT,
         });
-        device.queue.copyExternalImageToTexture(
-          { source: image },
-          { texture },
-          [image.width, image.height],
-        );
+        device.queue.copyExternalImageToTexture({ source: image }, { texture }, [
+          image.width,
+          image.height,
+        ]);
       } finally {
         image.close();
       }
@@ -68,8 +70,19 @@ export async function loadSatelliteAtlas(
       format: 'rgba8unorm',
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
     });
-    device.queue.writeTexture({ texture }, new Uint8Array([0, 0, 0, 255]), { bytesPerRow: 4 }, [1, 1]);
+    device.queue.writeTexture(
+      { texture },
+      new Uint8Array([0, 0, 0, 255]),
+      { bytesPerRow: 4 },
+      [1, 1],
+    );
   }
   const result = texture;
-  return { texture: result, view: result.createView(), sampler, loaded, destroy: () => result.destroy() };
+  return {
+    texture: result,
+    view: result.createView(),
+    sampler,
+    loaded,
+    destroy: () => result.destroy(),
+  };
 }

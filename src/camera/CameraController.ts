@@ -470,7 +470,11 @@ export class CameraController implements CameraInputDelegate {
       }
       case 'ground':
         return this.groundStation
-          ? calculateStationGroundView(this.cameraAngles, this.groundStation, this.groundStationUtcMs)
+          ? calculateStationGroundView(
+              this.cameraAngles,
+              this.groundStation,
+              this.groundStationUtcMs,
+            )
           : calculateGroundView(this.cameraAngles);
       case 'moon':
         return calculateMoonView(this.cameraAngles);

@@ -171,9 +171,8 @@ export class XrSessionManager {
     await webgl.makeXRCompatible();
     const gl = webgl.getGL();
     // XRWebGLLayer is a browser global when WebXR is available.
-    const XRLayerCtor = (
-      globalThis as unknown as { XRWebGLLayer: typeof XRWebGLLayer }
-    ).XRWebGLLayer;
+    const XRLayerCtor = (globalThis as unknown as { XRWebGLLayer: typeof XRWebGLLayer })
+      .XRWebGLLayer;
     this.layer = new XRLayerCtor(session, gl, {
       antialias: false,
       depth: true,

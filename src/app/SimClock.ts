@@ -125,7 +125,10 @@ export class SimClock {
 }
 
 export function formatSimUtc(date: Date): string {
-  return date.toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC');
+  return date
+    .toISOString()
+    .replace('T', ' ')
+    .replace(/\.\d{3}Z$/, ' UTC');
 }
 
 export function formatSimRate(rate: number): string {
@@ -134,9 +137,10 @@ export function formatSimRate(rate: number): string {
   return `${rate}×`;
 }
 
-export function parseSimClockUrl(
-  search: string = window.location.search,
-): { simUtcMs: number | null; rate: number | null } {
+export function parseSimClockUrl(search: string = window.location.search): {
+  simUtcMs: number | null;
+  rate: number | null;
+} {
   const params = new URLSearchParams(search);
   const rawTime = params.get('t');
   let simUtcMs: number | null = null;

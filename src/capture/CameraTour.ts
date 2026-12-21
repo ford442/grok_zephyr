@@ -95,7 +95,9 @@ export function sampleTour(tour: CameraTour, timeSec: number): CameraState {
   }
 
   const base = frames[0].timeSec;
-  const t = Number.isFinite(timeSec) ? base + Math.max(0, Math.min(tourDuration(tour), timeSec)) : base;
+  const t = Number.isFinite(timeSec)
+    ? base + Math.max(0, Math.min(tourDuration(tour), timeSec))
+    : base;
 
   // Segment [i, i+1] containing t. Linear scan: tours have a handful of keys.
   let i = 0;
@@ -132,9 +134,19 @@ const HORIZON_SWEEP: CameraTour = {
   up: [0, 0, 1],
   keyframes: [
     { timeSec: 0, position: [R, 0, 0], target: [0, R * 0.9, 0], fov: FOV * 0.94 },
-    { timeSec: 3.5, position: [R * 0.72, R * 0.72, 0], target: [-R * 0.6, R * 0.7, 0], fov: FOV * 0.9 },
+    {
+      timeSec: 3.5,
+      position: [R * 0.72, R * 0.72, 0],
+      target: [-R * 0.6, R * 0.7, 0],
+      fov: FOV * 0.9,
+    },
     { timeSec: 7, position: [0, R, 0], target: [-R * 0.9, 0, 0], fov: FOV * 0.88 },
-    { timeSec: 10, position: [-R * 0.72, R * 0.72, 0], target: [-R * 0.6, -R * 0.7, 0], fov: FOV * 0.92 },
+    {
+      timeSec: 10,
+      position: [-R * 0.72, R * 0.72, 0],
+      target: [-R * 0.6, -R * 0.7, 0],
+      fov: FOV * 0.92,
+    },
   ],
 };
 
@@ -157,10 +169,30 @@ const SKYLINE_FLYOVER: CameraTour = {
   name: 'Skyline Flyover',
   up: [0, 0, 1],
   keyframes: [
-    { timeSec: 0, position: [EARTH + 120, -600, 180], target: [EARTH + 900, 900, 320], fov: FOV * 0.86 },
-    { timeSec: 3.5, position: [EARTH + 150, -120, 210], target: [EARTH + 950, 1400, 380], fov: FOV * 0.88 },
-    { timeSec: 7, position: [EARTH + 190, 420, 250], target: [EARTH + 1000, 1900, 440], fov: FOV * 0.9 },
-    { timeSec: 10, position: [EARTH + 240, 980, 300], target: [EARTH + 1050, 2400, 500], fov: FOV * 0.92 },
+    {
+      timeSec: 0,
+      position: [EARTH + 120, -600, 180],
+      target: [EARTH + 900, 900, 320],
+      fov: FOV * 0.86,
+    },
+    {
+      timeSec: 3.5,
+      position: [EARTH + 150, -120, 210],
+      target: [EARTH + 950, 1400, 380],
+      fov: FOV * 0.88,
+    },
+    {
+      timeSec: 7,
+      position: [EARTH + 190, 420, 250],
+      target: [EARTH + 1000, 1900, 440],
+      fov: FOV * 0.9,
+    },
+    {
+      timeSec: 10,
+      position: [EARTH + 240, 980, 300],
+      target: [EARTH + 1050, 2400, 500],
+      fov: FOV * 0.92,
+    },
   ],
 };
 

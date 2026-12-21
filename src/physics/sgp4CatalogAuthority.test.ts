@@ -131,7 +131,12 @@ describe('WASM is the single TLE catalog authority', () => {
     const fromTs = emptyGpuBuffer();
     writeSgp4GpuHeader(fromTs, 0, tles.length);
     tles.forEach((tle, k) => {
-      packSgp4GpuSlot(fromTs, k, sgp4MeanElementsFromSatrec(twoline2satrec(tle.line1, tle.line2)), baseUnixMs);
+      packSgp4GpuSlot(
+        fromTs,
+        k,
+        sgp4MeanElementsFromSatrec(twoline2satrec(tle.line1, tle.line2)),
+        baseUnixMs,
+      );
     });
 
     for (let k = 0; k < NEAR_EARTH; k++) {

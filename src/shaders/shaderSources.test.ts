@@ -44,7 +44,12 @@ function sourceModuleFor(path: string): URL | null {
   const key = path.slice(dot + 1);
   const exportRe = /export\s*\{([^}]*)\}\s*from\s*'([^']+)\.js'/g;
   for (const [, names, from] of readFileSync(barrelUrl, 'utf8').matchAll(exportRe)) {
-    const exported = names.split(',').map((n) => n.trim().split(/\s+as\s+/).pop());
+    const exported = names.split(',').map((n) =>
+      n
+        .trim()
+        .split(/\s+as\s+/)
+        .pop(),
+    );
     if (exported.includes(key)) return new URL(`${from}.ts`, barrelUrl);
   }
   return null;
@@ -103,7 +108,9 @@ describe('shader source of truth', () => {
     expect(wgsl('./render/postProcess/bloomThreshold.wgsl')).toContain(
       '#import "threshold_uni.wgsl"',
     );
-    expect(wgsl('./render/postProcess/bloomDownsample.wgsl')).toContain('#import "kawase_uni.wgsl"');
+    expect(wgsl('./render/postProcess/bloomDownsample.wgsl')).toContain(
+      '#import "kawase_uni.wgsl"',
+    );
     expect(wgsl('./render/postProcess/bloomUpsample.wgsl')).toContain('#import "kawase_uni.wgsl"');
     expect(wgsl('./animations/smileV2.wgsl')).toContain('#import "smileV2Compute.wgsl"');
     expect(SHADERS.animations.smileV2).not.toMatch(/^\s*#import/m);

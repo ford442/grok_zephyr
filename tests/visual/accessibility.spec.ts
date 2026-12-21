@@ -66,7 +66,13 @@ test.describe('accessibility', () => {
       (violation) => violation.impact === 'serious' || violation.impact === 'critical',
     );
     if (blocking.length > 0) {
-      console.error(JSON.stringify(blocking.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })), null, 2));
+      console.error(
+        JSON.stringify(
+          blocking.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
+          null,
+          2,
+        ),
+      );
     }
     expect(blocking).toEqual([]);
   });
@@ -148,7 +154,8 @@ test.describe('accessibility', () => {
     for (let i = 0; i < 25; i++) {
       await page.keyboard.press('Tab');
       const inside = await page.evaluate(
-        () => document.getElementById('onboarding-overlay')?.contains(document.activeElement) ?? false,
+        () =>
+          document.getElementById('onboarding-overlay')?.contains(document.activeElement) ?? false,
       );
       expect(inside, `focus escaped the modal after ${i + 1} tabs`).toBe(true);
     }
@@ -158,9 +165,7 @@ test.describe('accessibility', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await gotoApp(page);
 
-    const reduced = await page.evaluate(
-      () => document.documentElement.dataset.reducedMotion,
-    );
+    const reduced = await page.evaluate(() => document.documentElement.dataset.reducedMotion);
     expect(reduced).toBe('true');
   });
 });

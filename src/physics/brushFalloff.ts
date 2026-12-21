@@ -274,7 +274,8 @@ export function rayShellHit(
   radiusKm: number = BRUSH_SHELL_RADIUS_KM,
 ): Vec3Tuple | null {
   const b = origin[0] * direction[0] + origin[1] * direction[1] + origin[2] * direction[2];
-  const c = origin[0] * origin[0] + origin[1] * origin[1] + origin[2] * origin[2] - radiusKm * radiusKm;
+  const c =
+    origin[0] * origin[0] + origin[1] * origin[1] + origin[2] * origin[2] - radiusKm * radiusKm;
   const disc = b * b - c;
   if (disc < 0) return null;
   const root = Math.sqrt(disc);
@@ -326,7 +327,8 @@ export function ringAxis(hit: Vec3Tuple, tangent: Vec3Tuple): Vec3Tuple {
   if (Math.hypot(n[0], n[1], n[2]) > 1e-9 * Math.max(1, Math.hypot(hit[0], hit[1], hit[2]))) {
     return normalize(n);
   }
-  const alt: Vec3Tuple = Math.abs(hit[2]) < 0.9 * Math.hypot(hit[0], hit[1], hit[2]) ? [0, 0, 1] : [1, 0, 0];
+  const alt: Vec3Tuple =
+    Math.abs(hit[2]) < 0.9 * Math.hypot(hit[0], hit[1], hit[2]) ? [0, 0, 1] : [1, 0, 0];
   return normalize(cross(hit, alt));
 }
 

@@ -83,7 +83,12 @@ export function parseSatsParam(search: string): number | null {
 }
 
 export function fleetLimitsForCount(count: number): FleetLimitRequest {
-  const storage = Math.max(count * 16, count * 32, count * 16 * TRAIL_HISTORY_FRAMES, MAX_BEAMS * 32);
+  const storage = Math.max(
+    count * 16,
+    count * 32,
+    count * 16 * TRAIL_HISTORY_FRAMES,
+    MAX_BEAMS * 32,
+  );
   return {
     maxStorageBufferBindingSize: storage,
     maxBufferSize: storage,

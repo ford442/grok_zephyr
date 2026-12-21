@@ -14,7 +14,12 @@ import { SmileV2Pipeline } from './SmileV2Pipeline.js';
 import { createAtmosphereLUT, type AtmosphereLUTResources } from './AtmosphereLUT.js';
 import { getActiveEarthMapTier } from './EarthMaps.js';
 import { loadEarthTextures, type EarthTextureResources } from './EarthTextures.js';
-import { loadSatelliteAtlas, parseSatelliteAtlas, type SatelliteAtlas, type SatelliteAtlasMode } from './SatelliteAtlas.js';
+import {
+  loadSatelliteAtlas,
+  parseSatelliteAtlas,
+  type SatelliteAtlas,
+  type SatelliteAtlasMode,
+} from './SatelliteAtlas.js';
 import { getActiveSkyMode } from './SkyCatalog.js';
 import { loadSkyCatalog, type SkyCatalogResources } from './SkyCatalogGpu.js';
 import type { Mat3 } from '@/physics/frames.js';
@@ -153,7 +158,10 @@ export class RenderPipeline {
     // Plates load before the bind groups so the cached scene render bundle is
     // recorded once against final texture views — no late swap, no invalidate.
     this.earthTextures = await loadEarthTextures(this.context, getActiveEarthMapTier());
-    this.satelliteAtlas = await loadSatelliteAtlas(this.context, parseSatelliteAtlas(window.location.search));
+    this.satelliteAtlas = await loadSatelliteAtlas(
+      this.context,
+      parseSatelliteAtlas(window.location.search),
+    );
     this.uniforms.earthMapFlags = this.earthTextures.flags;
     this.uniforms.writeEarthMapSettings();
     this.skyCatalog = await loadSkyCatalog(this.context, getActiveSkyMode());
@@ -883,7 +891,11 @@ export class RenderPipeline {
     const generation = ++this.atlasGeneration;
     let next: SatelliteAtlas;
     try {
-      next = await loadSatelliteAtlas(this.context, mode, () => generation === this.atlasGeneration);
+      next = await loadSatelliteAtlas(
+        this.context,
+        mode,
+        () => generation === this.atlasGeneration,
+      );
     } catch (error) {
       if (generation !== this.atlasGeneration) return false;
       throw error;

@@ -1,11 +1,7 @@
 import { WebGPUError } from '@/core/WebGPUContext.js';
 
 export type WebGPUErrorKind =
-  | 'validation'
-  | 'out-of-memory'
-  | 'uncaptured'
-  | 'shader'
-  | 'initialization';
+  'validation' | 'out-of-memory' | 'uncaptured' | 'shader' | 'initialization';
 
 export interface WebGPUErrorReport {
   stage: string;
@@ -32,11 +28,7 @@ export class WebGPUErrorReporter {
     device.onuncapturederror = (event: GPUUncapturedErrorEvent) => {
       const err = event.error;
       const message =
-        err instanceof Error
-          ? err.message
-          : typeof err === 'string'
-            ? err
-            : 'Unknown GPU error';
+        err instanceof Error ? err.message : typeof err === 'string' ? err : 'Unknown GPU error';
       this.report({
         stage: 'runtime',
         kind: 'uncaptured',

@@ -154,23 +154,25 @@ export function getElements(): UIElements {
       (document.getElementById('conjunctionDensity') as HTMLButtonElement | null) ?? undefined,
     conjunctionThresholdSlider:
       (document.getElementById('conjunctionThreshold') as HTMLInputElement | null) ?? undefined,
-    conjunctionThresholdValue:
-      document.getElementById('conjunctionThresholdValue') ?? undefined,
+    conjunctionThresholdValue: document.getElementById('conjunctionThresholdValue') ?? undefined,
     conjunctionStatus: document.getElementById('conjunctionStatus') ?? undefined,
     conjunctionDisclaimer: document.getElementById('conjunctionDisclaimer') ?? undefined,
     brushToggleButton:
       (document.getElementById('brushToggle') as HTMLButtonElement | null) ?? undefined,
-    brushModeSelect: (document.getElementById('brushMode') as HTMLSelectElement | null) ?? undefined,
+    brushModeSelect:
+      (document.getElementById('brushMode') as HTMLSelectElement | null) ?? undefined,
     brushRadiusSlider:
       (document.getElementById('brushRadius') as HTMLInputElement | null) ?? undefined,
     brushRadiusValue: document.getElementById('brushRadiusValue') ?? undefined,
     brushFadeSlider: (document.getElementById('brushFade') as HTMLInputElement | null) ?? undefined,
     brushFadeValue: document.getElementById('brushFadeValue') ?? undefined,
-    brushColorInput: (document.getElementById('brushColor') as HTMLInputElement | null) ?? undefined,
+    brushColorInput:
+      (document.getElementById('brushColor') as HTMLInputElement | null) ?? undefined,
     brushStatus: document.getElementById('brushStatus') ?? undefined,
     stripsToggleButton:
       (document.getElementById('stripsToggle') as HTMLButtonElement | null) ?? undefined,
-    stripsModeSelect: (document.getElementById('stripsMode') as HTMLSelectElement | null) ?? undefined,
+    stripsModeSelect:
+      (document.getElementById('stripsMode') as HTMLSelectElement | null) ?? undefined,
     stripsStatus: document.getElementById('stripsStatus') ?? undefined,
     trailsToggleButton:
       (document.getElementById('trailsToggle') as HTMLButtonElement | null) ?? undefined,
@@ -676,7 +678,9 @@ export function updateConstellationChips(
   const container = elements.constellationChips;
   if (!container) return;
 
-  for (const btn of Array.from(container.querySelectorAll<HTMLButtonElement>('.constellation-chip'))) {
+  for (const btn of Array.from(
+    container.querySelectorAll<HTMLButtonElement>('.constellation-chip'),
+  )) {
     const catalogId = btn.dataset.catalog as ChipCatalogId | undefined;
     if (!catalogId) continue;
     const group = getGroupDefByCatalog(catalogId);
@@ -701,10 +705,7 @@ export function setConstellationLegendText(elements: UIElements, text: string): 
   }
 }
 
-export function updateTleCatalogMetaPanel(
-  elements: UIElements,
-  meta: TLECatalogMeta | null,
-): void {
+export function updateTleCatalogMetaPanel(elements: UIElements, meta: TLECatalogMeta | null): void {
   if (!elements.tleCatalogMeta) return;
   if (!meta) {
     elements.tleCatalogMeta.textContent = '';

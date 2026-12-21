@@ -31,12 +31,12 @@ and the HUD copy says so (a test asserts it).
 
 ## Patterns
 
-| Mode | Drives | What lights |
-|---|---|---|
-| `wave` | argument of latitude (along-track phase) | 4 crests per orbit, one passes each satellite per bar (4 beats) |
-| `chase` | RAAN (plane index) | 6 bands sweeping round the planes, a bright head with a fading tail |
-| `beat` | `AudioEngine` bass band × wave shape; presence picks the colour | dark while audio is muted, locked or suspended |
-| `sparkle` | lowbias32 hash of (index, seed, bucket) | about 3% of satellites per 1/8 s, flashing and fading |
+| Mode      | Drives                                                          | What lights                                                         |
+| --------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `wave`    | argument of latitude (along-track phase)                        | 4 crests per orbit, one passes each satellite per bar (4 beats)     |
+| `chase`   | RAAN (plane index)                                              | 6 bands sweeping round the planes, a bright head with a fading tail |
+| `beat`    | `AudioEngine` bass band × wave shape; presence picks the colour | dark while audio is muted, locked or suspended                      |
+| `sparkle` | lowbias32 hash of (index, seed, bucket)                         | about 3% of satellites per 1/8 s, flashing and fading               |
 
 The argument of latitude comes from the live position and the plane's RAAN and
 inclination, so WAVE follows the satellites in every physics mode.

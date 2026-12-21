@@ -2,3 +2,11 @@ dist
 node_modules
 package-lock.json
 public/tle
+# Generated or vendored
+public/sgp4.js
+public/sdp4.js
+public/basis/
+native/out/
+tests/visual/baselines/
+playwright-report/
+test-results/

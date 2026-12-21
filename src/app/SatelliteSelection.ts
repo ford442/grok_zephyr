@@ -36,10 +36,7 @@ export function buildSelection(
   const speed =
     (SHELL_RADII_KM[shellIndex] ?? SHELL_RADII_KM[1]) *
     (SHELL_MEAN_MOTIONS[shellIndex] ?? SHELL_MEAN_MOTIONS[1]);
-  const altitude = Math.max(
-    0,
-    Math.hypot(position[0], position[1], position[2]) - 6371,
-  );
+  const altitude = Math.max(0, Math.hypot(position[0], position[1], position[2]) - 6371);
 
   return {
     index,

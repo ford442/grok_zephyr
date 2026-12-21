@@ -115,9 +115,7 @@ describe('UniformBufferWriter', () => {
   });
 
   it('writes scene Uni with named setters at known slots', () => {
-    const identity = new Float32Array([
-      1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-    ]);
+    const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     const frustum = new Float32Array(24);
     frustum[0] = 1;
     const writer = new UniformBufferWriter(SCENE_UNI_SCHEMA)

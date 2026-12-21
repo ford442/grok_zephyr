@@ -1,4 +1,9 @@
-import { resolveCustomTLEUrl, acquireCustomTLEUrl, formatEpochAge, formatTLEEpoch } from '@/data/TLESource.js';
+import {
+  resolveCustomTLEUrl,
+  acquireCustomTLEUrl,
+  formatEpochAge,
+  formatTLEEpoch,
+} from '@/data/TLESource.js';
 import {
   composeConstellationCatalog,
   composeProceduralCatalog,
@@ -156,7 +161,8 @@ export async function loadSatelliteOrbitalData(rt: AppRuntime): Promise<string> 
     const merged: MergedCatalog = {
       tles: result.tles,
       segments: result.tles.length > 0 ? [{ tles: result.tles, groupId: 1 }] : [],
-      groupCounts: result.tles.length > 0 ? new Map([[1, result.tles.length]]) : new Map<number, number>(),
+      groupCounts:
+        result.tles.length > 0 ? new Map([[1, result.tles.length]]) : new Map<number, number>(),
       meta: {
         catalogs: [result.meta],
         epoch: result.meta.epoch,
@@ -199,7 +205,9 @@ export function formatTleHudEpoch(meta: { epoch: Date | null } | null): string {
   return `${formatTLEEpoch(meta.epoch)} (${formatEpochAge(meta.epoch)} old)`;
 }
 
-export function formatTleHudFetchAge(meta: { fetchedAt: number | null; source?: string } | null): string {
+export function formatTleHudFetchAge(
+  meta: { fetchedAt: number | null; source?: string } | null,
+): string {
   if (!meta) return '—';
   if (meta.fetchedAt === null) return 'bundled file';
   const age = formatEpochAge(new Date(meta.fetchedAt));

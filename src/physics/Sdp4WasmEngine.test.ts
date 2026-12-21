@@ -168,8 +168,14 @@ describe('sdp4.wasm deep-space kernel', () => {
     for (let start = 0; start < tles.length; start++) {
       for (let count = 1; count <= tles.length - start; count++) {
         const slice = kernel.propagateBatchEx(t, start, count);
-        expect(Array.from(slice.errors)).toEqual(Array.from(full.errors.subarray(start, start + count)));
-        expectSameFloats(slice.eci, full.eci.subarray(start * 6, (start + count) * 6), `slice ${start}+${count}`);
+        expect(Array.from(slice.errors)).toEqual(
+          Array.from(full.errors.subarray(start, start + count)),
+        );
+        expectSameFloats(
+          slice.eci,
+          full.eci.subarray(start * 6, (start + count) * 6),
+          `slice ${start}+${count}`,
+        );
       }
     }
   });
@@ -211,9 +217,17 @@ describe('sdp4.wasm deep-space kernel', () => {
     other.loadCatalog(tles);
     expect(other.deepSpaceKernel).toBe('vallado-scalar');
     const t = baseUnixMs + 3600_000;
-    expectSameFloats(other.propagateBatch(t, 0, tles.length), scalar.propagateBatch(t, 0, tles.length), 'reload');
+    expectSameFloats(
+      other.propagateBatch(t, 0, tles.length),
+      scalar.propagateBatch(t, 0, tles.length),
+      'reload',
+    );
     expect(await other.attachDeepSpaceKernel()).toBe(true);
-    expectSameFloats(other.propagateBatch(t, 0, tles.length), scalar.propagateBatch(t, 0, tles.length), 'reattach');
+    expectSameFloats(
+      other.propagateBatch(t, 0, tles.length),
+      scalar.propagateBatch(t, 0, tles.length),
+      'reattach',
+    );
     other.detachDeepSpace();
     expect(other.deepSpaceKernel).toBe('vallado-scalar');
   });
@@ -266,7 +280,11 @@ describe('sdp4.wasm is fetched only for catalogs that need it', () => {
     const ref = await loadEngine();
     ref.loadCatalog(tles);
     const t = baseUnixMs + 9 * 3600_000;
-    expectSameFloats(engine.propagateBatch(t, 0, tles.length), ref.propagateBatch(t, 0, tles.length), 'fallback');
+    expectSameFloats(
+      engine.propagateBatch(t, 0, tles.length),
+      ref.propagateBatch(t, 0, tles.length),
+      'fallback',
+    );
   });
 
   it('refuses a handoff it does not understand, leaving nothing loaded', async () => {

@@ -25,10 +25,7 @@ interface XRViewerPose {
 
 interface XRFrame {
   getViewerPose(referenceSpace: XRReferenceSpace): XRViewerPose | null;
-  getPose(
-    space: XRSpace,
-    baseSpace: XRReferenceSpace,
-  ): { transform: XRRigidTransform } | null;
+  getPose(space: XRSpace, baseSpace: XRReferenceSpace): { transform: XRRigidTransform } | null;
 }
 
 type XRSpace = object;
@@ -87,9 +84,7 @@ interface XRSession extends EventTarget {
     type: 'local' | 'local-floor' | 'bounded-floor' | 'unbounded' | 'viewer',
   ): Promise<XRReferenceSpace>;
   updateRenderState(state: XRRenderStateInit): Promise<void> | void;
-  requestAnimationFrame(
-    callback: (time: number, frame: XRFrame) => void,
-  ): number;
+  requestAnimationFrame(callback: (time: number, frame: XRFrame) => void): number;
   cancelAnimationFrame(handle: number): void;
   end(): Promise<void>;
 }

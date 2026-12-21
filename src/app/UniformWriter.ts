@@ -2,10 +2,7 @@ import { getBackgroundModeIndex } from '@/core/background.js';
 import { PHYSICS_MODE_NAMES } from '@/physics/physicsMode.js';
 import { groundPresetMotionBlurWeight } from '@/camera/groundPresetEffects.js';
 import type { CameraState } from '@/camera/CameraController.js';
-import {
-  viewDescriptorFromCameraState,
-  type ViewDescriptor,
-} from '@/camera/ViewDescriptor.js';
+import { viewDescriptorFromCameraState, type ViewDescriptor } from '@/camera/ViewDescriptor.js';
 import type { ConstellationStats } from '@/camera/FocusManager.js';
 import { mat4inv } from '@/utils/math.js';
 import { SCENE_UNI_SCHEMA } from '@/shaders/schemas/sceneUni.js';
@@ -17,7 +14,6 @@ import { resolveSunPosition } from '@/physics/sun.js';
 import { earthRotationRad, type EarthRotationMode } from '@/physics/frames.js';
 import { skyFrameMatrix } from '@/render/SkyCatalog.js';
 import type { RenderPipeline } from '@/render/RenderPipeline.js';
-
 
 export function sunPositionForRuntime(rt: AppRuntime): [number, number, number] {
   return resolveSunPosition({
@@ -110,10 +106,19 @@ export function resolveViewDescriptor(
 
 /** Ground-station uniform (once per frame, view-independent). */
 export function writeStationUniform(rt: AppRuntime): void {
-  const station = stationGpuState(rt.simulation.groundStations.active, rt.simulation.clock.simUtcMs);
+  const station = stationGpuState(
+    rt.simulation.groundStations.active,
+    rt.simulation.clock.simUtcMs,
+  );
   const stationData = new Float32Array([
-    station.positionEciKm[0], station.positionEciKm[1], station.positionEciKm[2], station.active ? 1 : 0,
-    station.zenithEci[0], station.zenithEci[1], station.zenithEci[2], station.minimumElevationSin,
+    station.positionEciKm[0],
+    station.positionEciKm[1],
+    station.positionEciKm[2],
+    station.active ? 1 : 0,
+    station.zenithEci[0],
+    station.zenithEci[1],
+    station.zenithEci[2],
+    station.minimumElevationSin,
   ]);
   const stationBuffer = rt.buffers?.getBuffers().stationUniform;
   if (stationBuffer && rt.context) rt.context.writeBuffer(stationBuffer, stationData);
@@ -226,9 +231,7 @@ export function writeUniforms(
       ? groundPresetMotionBlurWeight(rt.groundObserver.getBlendedEffects())
       : undefined;
   const fleetHostVel =
-    viewMode === 2
-      ? rt.buffers.calculateSatelliteVelocity(rt.fleetHostIndex, simTime)
-      : undefined;
+    viewMode === 2 ? rt.buffers.calculateSatelliteVelocity(rt.fleetHostIndex, simTime) : undefined;
   rt.pipeline?.setMotionBlurFrameData(
     viewProjection,
     inverseViewProjection,

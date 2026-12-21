@@ -150,12 +150,16 @@ describe('GpuCapabilities', () => {
   it('uses depth24plus on fallback / low / small-maxDim adapters', () => {
     expect(selectDepthFormat(snapshot({ isFallbackAdapter: true }), 'high')).toBe('depth24plus');
     expect(selectDepthFormat(snapshot({}), 'low')).toBe('depth24plus');
-    expect(selectDepthFormat(snapshot({ maxTextureDimension2D: 4096 }), 'high')).toBe('depth24plus');
+    expect(selectDepthFormat(snapshot({ maxTextureDimension2D: 4096 }), 'high')).toBe(
+      'depth24plus',
+    );
     expect(selectDepthFormat(snapshot({}), 'high')).toBe('depth32float');
   });
 
   it('enables f16 bloom only when shader-f16 is present', () => {
-    const withF16 = buildCapabilityProfile(snapshot({ features: ['shader-f16', 'timestamp-query'] }));
+    const withF16 = buildCapabilityProfile(
+      snapshot({ features: ['shader-f16', 'timestamp-query'] }),
+    );
     expect(withF16.shaderF16Bloom).toBe(true);
     const without = buildCapabilityProfile(snapshot({ features: ['timestamp-query'] }));
     expect(without.shaderF16Bloom).toBe(false);
@@ -195,22 +199,44 @@ describe('GpuCapabilities', () => {
   });
 
   it('scores XR and non-XR candidates by fleet size by default', () => {
-    const xr = { preference: 'high-performance' as const, snapshot: snapshot({ groups: 256 }), xrCompatible: true };
-    const normal = { preference: 'high-performance' as const, snapshot: snapshot({}), xrCompatible: false };
+    const xr = {
+      preference: 'high-performance' as const,
+      snapshot: snapshot({ groups: 256 }),
+      xrCompatible: true,
+    };
+    const normal = {
+      preference: 'high-performance' as const,
+      snapshot: snapshot({}),
+      xrCompatible: false,
+    };
     const chosen = chooseAdapterCandidate([xr, normal], { quality: 'cinematic' });
     expect(chosen?.snapshot).toBe(normal.snapshot);
     expect(chosen?.profile.fleet.count).toBe(1_048_576);
     expect(chosen?.xrCompatible).toBe(false);
-    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=1' })?.snapshot).toBe(normal.snapshot);
+    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=1' })?.snapshot).toBe(
+      normal.snapshot,
+    );
   });
 
   it('allows ?xr=1 to prefer XR within one fleet reduction step', () => {
-    const xr = { preference: 'low-power' as const, snapshot: snapshot({ groups: 4096 }), xrCompatible: true };
-    const normal = { preference: 'high-performance' as const, snapshot: snapshot({}), xrCompatible: false };
+    const xr = {
+      preference: 'low-power' as const,
+      snapshot: snapshot({ groups: 4096 }),
+      xrCompatible: true,
+    };
+    const normal = {
+      preference: 'high-performance' as const,
+      snapshot: snapshot({}),
+      xrCompatible: false,
+    };
     expect(chooseAdapterCandidate([xr, normal])?.snapshot).toBe(normal.snapshot);
     expect(chooseAdapterCandidate([xr, normal], { search: '?xr=1' })?.snapshot).toBe(xr.snapshot);
-    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=1&sats=300000' })?.snapshot).toBe(xr.snapshot);
-    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=0' })?.snapshot).toBe(normal.snapshot);
+    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=1&sats=300000' })?.snapshot).toBe(
+      xr.snapshot,
+    );
+    expect(chooseAdapterCandidate([xr, normal], { search: '?xr=0' })?.snapshot).toBe(
+      normal.snapshot,
+    );
   });
 
   it('formats a compact GPU dashboard line', () => {

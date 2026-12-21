@@ -183,16 +183,13 @@ export function sgp4NearEarthInit(
   const temp2 = 0.5 * temp1 * J2 * pinvsq;
   const temp3 = -0.46875 * J4 * pinvsq * pinvsq * no;
   const mdot =
-    no +
-    0.5 * temp1 * rteosq * con41 +
-    0.0625 * temp2 * rteosq * (13 - 78 * cosio2 + 137 * cosio4);
+    no + 0.5 * temp1 * rteosq * con41 + 0.0625 * temp2 * rteosq * (13 - 78 * cosio2 + 137 * cosio4);
   const argpdot =
     -0.5 * temp1 * con42 +
     0.0625 * temp2 * (7 - 114 * cosio2 + 395 * cosio4) +
     temp3 * (3 - 36 * cosio2 + 49 * cosio4);
   const xhdot1 = -temp1 * cosio;
-  const nodedot =
-    xhdot1 + (0.5 * temp2 * (4 - 19 * cosio2) + 2 * temp3 * (3 - 7 * cosio2)) * cosio;
+  const nodedot = xhdot1 + (0.5 * temp2 * (4 - 19 * cosio2) + 2 * temp3 * (3 - 7 * cosio2)) * cosio;
   const omgcof = bstar * cc3 * Math.cos(argpo);
   const xmcof = ecco > 1e-4 ? (-X2O3 * coef * bstar) / eeta : 0;
   const nodecf = 3.5 * omeosq * xhdot1 * cc1;
@@ -222,9 +219,36 @@ export function sgp4NearEarthInit(
   }
 
   return {
-    no, ecco, inclo, bstar, isimp, ao, con41, x1mth2, x7thm1, eta, cc1, cc4, cc5,
-    mdot, argpdot, nodedot, omgcof, xmcof, nodecf, t2cof, xlcof, aycof, delmo, sinmao,
-    d2, d3, d4, t3cof, t4cof, t5cof,
+    no,
+    ecco,
+    inclo,
+    bstar,
+    isimp,
+    ao,
+    con41,
+    x1mth2,
+    x7thm1,
+    eta,
+    cc1,
+    cc4,
+    cc5,
+    mdot,
+    argpdot,
+    nodedot,
+    omgcof,
+    xmcof,
+    nodecf,
+    t2cof,
+    xlcof,
+    aycof,
+    delmo,
+    sinmao,
+    d2,
+    d3,
+    d4,
+    t3cof,
+    t4cof,
+    t5cof,
   };
 }
 
@@ -269,7 +293,11 @@ export function packSgp4GpuSlot(
   dest[o + 11] = 0;
 }
 
-export function writeSgp4GpuHeader(dest: Float32Array, baseSimSec: number, slotCount: number): void {
+export function writeSgp4GpuHeader(
+  dest: Float32Array,
+  baseSimSec: number,
+  slotCount: number,
+): void {
   dest[0] = baseSimSec;
   dest[1] = slotCount;
   dest[2] = 0;
@@ -289,7 +317,14 @@ export function propagateSgp4GpuSlot(
   const o = SGP4_GPU_HEADER_FLOATS + k * SGP4_GPU_FLOATS_PER_SLOT;
   const no = packed[o];
   if (!(no > 0)) return null;
-  const s = sgp4NearEarthInit(no, packed[o + 1], packed[o + 2], packed[o + 3], packed[o + 8], packed[o + 9]);
+  const s = sgp4NearEarthInit(
+    no,
+    packed[o + 1],
+    packed[o + 2],
+    packed[o + 3],
+    packed[o + 8],
+    packed[o + 9],
+  );
   const dt = (simTimeSec - packed[0]) / 60;
   const t0 = packed[o + 7];
   return sgp4NearEarthPosition(s, packed[o + 4], packed[o + 5], packed[o + 6], t0, dt);
@@ -390,9 +425,5 @@ export function sgp4NearEarthPosition(
   const xmx = -snod * cosi;
   const xmy = cnod * cosi;
   const k = mrt * SGP4_RE_KM;
-  return [
-    k * (xmx * sinsu + cnod * cossu),
-    k * (xmy * sinsu + snod * cossu),
-    k * (sini * sinsu),
-  ];
+  return [k * (xmx * sinsu + cnod * cossu), k * (xmy * sinsu + snod * cossu), k * (sini * sinsu)];
 }

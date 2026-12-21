@@ -40,18 +40,30 @@ export const GROUND_STATION_PRESETS: readonly GroundStation[] = [
 }));
 
 export function normalizeLongitude(longitudeDeg: number): number {
-  return ((longitudeDeg + 180) % 360 + 360) % 360 - 180;
+  return ((((longitudeDeg + 180) % 360) + 360) % 360) - 180;
 }
 
 export function validateGroundStation(station: GroundStation): GroundStation {
-  if (!Number.isFinite(station.latitudeDeg) || station.latitudeDeg < -90 || station.latitudeDeg > 90) {
+  if (
+    !Number.isFinite(station.latitudeDeg) ||
+    station.latitudeDeg < -90 ||
+    station.latitudeDeg > 90
+  ) {
     throw new RangeError('Latitude must be between -90 and 90 degrees.');
   }
   if (!Number.isFinite(station.longitudeDeg)) throw new RangeError('Longitude must be finite.');
-  if (!Number.isFinite(station.altitudeM) || station.altitudeM < -500 || station.altitudeM > 100000) {
+  if (
+    !Number.isFinite(station.altitudeM) ||
+    station.altitudeM < -500 ||
+    station.altitudeM > 100000
+  ) {
     throw new RangeError('Altitude must be between -500 and 100000 metres.');
   }
-  if (!Number.isFinite(station.minimumElevationDeg) || station.minimumElevationDeg < 0 || station.minimumElevationDeg > 90) {
+  if (
+    !Number.isFinite(station.minimumElevationDeg) ||
+    station.minimumElevationDeg < 0 ||
+    station.minimumElevationDeg > 90
+  ) {
     throw new RangeError('Minimum elevation must be between 0 and 90 degrees.');
   }
   const name = station.name.trim();
@@ -60,9 +72,11 @@ export function validateGroundStation(station: GroundStation): GroundStation {
 }
 
 /** WGS-84 geodetic coordinates to Earth-fixed Cartesian kilometres. */
-export function geodeticToEcf(station: Pick<GroundStation, 'latitudeDeg' | 'longitudeDeg' | 'altitudeM'>): Vec3 {
-  const lat = station.latitudeDeg * Math.PI / 180;
-  const lon = station.longitudeDeg * Math.PI / 180;
+export function geodeticToEcf(
+  station: Pick<GroundStation, 'latitudeDeg' | 'longitudeDeg' | 'altitudeM'>,
+): Vec3 {
+  const lat = (station.latitudeDeg * Math.PI) / 180;
+  const lon = (station.longitudeDeg * Math.PI) / 180;
   const h = station.altitudeM / 1000;
   const e2 = EARTH_FLATTENING * (2 - EARTH_FLATTENING);
   const n = EARTH_EQUATORIAL_RADIUS_KM / Math.sqrt(1 - e2 * Math.sin(lat) ** 2);
@@ -84,35 +98,72 @@ export function rotateEcfToEci(ecf: Vec3, utcMs: number): Vec3 {
   return ecefToEci(ecf, unixMsToJulianDate(utcMs));
 }
 
-export function stationGpuState(station: GroundStation | null, utcMs: number): GroundStationGpuState {
-  if (!station) return { positionEciKm: [0, 0, 0], zenithEci: [0, 0, 1], minimumElevationSin: 0, active: false };
+export function stationGpuState(
+  station: GroundStation | null,
+  utcMs: number,
+): GroundStationGpuState {
+  if (!station)
+    return {
+      positionEciKm: [0, 0, 0],
+      zenithEci: [0, 0, 1],
+      minimumElevationSin: 0,
+      active: false,
+    };
   const positionEciKm = rotateEcfToEci(geodeticToEcf(station), utcMs);
-  const lat = station.latitudeDeg * Math.PI / 180;
-  const lon = station.longitudeDeg * Math.PI / 180;
-  const zenithEcf: Vec3 = [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+  const lat = (station.latitudeDeg * Math.PI) / 180;
+  const lon = (station.longitudeDeg * Math.PI) / 180;
+  const zenithEcf: Vec3 = [
+    Math.cos(lat) * Math.cos(lon),
+    Math.cos(lat) * Math.sin(lon),
+    Math.sin(lat),
+  ];
   return {
     positionEciKm,
     zenithEci: rotateEcfToEci(zenithEcf, utcMs),
-    minimumElevationSin: Math.sin(station.minimumElevationDeg * Math.PI / 180),
+    minimumElevationSin: Math.sin((station.minimumElevationDeg * Math.PI) / 180),
     active: true,
   };
 }
 
 export function elevationDeg(station: GroundStation, satelliteEciKm: Vec3, utcMs: number): number {
   const state = stationGpuState(station, utcMs);
-  const d: Vec3 = [satelliteEciKm[0] - state.positionEciKm[0], satelliteEciKm[1] - state.positionEciKm[1], satelliteEciKm[2] - state.positionEciKm[2]];
+  const d: Vec3 = [
+    satelliteEciKm[0] - state.positionEciKm[0],
+    satelliteEciKm[1] - state.positionEciKm[1],
+    satelliteEciKm[2] - state.positionEciKm[2],
+  ];
   const len = Math.hypot(...d);
   if (len === 0) return -90;
-  return Math.asin(Math.max(-1, Math.min(1, (d[0] * state.zenithEci[0] + d[1] * state.zenithEci[1] + d[2] * state.zenithEci[2]) / len))) * 180 / Math.PI;
+  return (
+    (Math.asin(
+      Math.max(
+        -1,
+        Math.min(
+          1,
+          (d[0] * state.zenithEci[0] + d[1] * state.zenithEci[1] + d[2] * state.zenithEci[2]) / len,
+        ),
+      ),
+    ) *
+      180) /
+    Math.PI
+  );
 }
 
-export function isSatelliteVisible(station: GroundStation, satelliteEciKm: Vec3, utcMs: number): boolean {
+export function isSatelliteVisible(
+  station: GroundStation,
+  satelliteEciKm: Vec3,
+  utcMs: number,
+): boolean {
   return elevationDeg(station, satelliteEciKm, utcMs) >= station.minimumElevationDeg;
 }
 
-export function footprintAngularRadius(earthRadiusKm: number, satelliteRadiusKm: number, minimumElevationDeg: number): number {
+export function footprintAngularRadius(
+  earthRadiusKm: number,
+  satelliteRadiusKm: number,
+  minimumElevationDeg: number,
+): number {
   if (!(earthRadiusKm > 0) || satelliteRadiusKm <= earthRadiusKm) return 0;
-  const e = Math.max(0, Math.min(90, minimumElevationDeg)) * Math.PI / 180;
-  const arg = Math.max(-1, Math.min(1, earthRadiusKm / satelliteRadiusKm * Math.cos(e)));
+  const e = (Math.max(0, Math.min(90, minimumElevationDeg)) * Math.PI) / 180;
+  const arg = Math.max(-1, Math.min(1, (earthRadiusKm / satelliteRadiusKm) * Math.cos(e)));
   return Math.max(0, Math.acos(arg) - e);
 }

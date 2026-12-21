@@ -4,7 +4,8 @@ import type { PipelineBuildArgs } from './pipelineLayouts.js';
 
 export async function createScenePipelines({ context, layouts, modules }: PipelineBuildArgs) {
   const depthFormat = context.getDepthFormat();
-  const [stars,
+  const [
+    stars,
     starsCatalogBackground,
     starsCatalog,
     earth,
@@ -16,10 +17,13 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
     groundTerrain,
     moonForeground,
     moonEarthDisk,
-    skyline] = await Promise.all([
+    skyline,
+  ] = await Promise.all([
     context.createRenderPipelineAsync({
       label: 'stars',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.sceneAtmosphereLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.sceneAtmosphereLayout],
+      }),
       vertex: { module: modules.stars, entryPoint: 'vs' },
       fragment: {
         module: modules.stars,
@@ -61,14 +65,16 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
       fragment: {
         module: modules.starsCatalog,
         entryPoint: 'fs',
-        targets: [{
-          format: RENDER.HDR_FORMAT,
-          // Pure additive color; the background's alpha is left as is.
-          blend: {
-            color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
-            alpha: { srcFactor: 'zero', dstFactor: 'one', operation: 'add' },
+        targets: [
+          {
+            format: RENDER.HDR_FORMAT,
+            // Pure additive color; the background's alpha is left as is.
+            blend: {
+              color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
+              alpha: { srcFactor: 'zero', dstFactor: 'one', operation: 'add' },
+            },
           },
-        }],
+        ],
       },
       primitive: { topology: 'triangle-list' },
       depthStencil: {
@@ -97,8 +103,14 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
     }),
     context.createRenderPipelineAsync({
       label: 'atmosphere',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.sceneAtmosphereLayout] }),
-      vertex: { module: modules.atmosphere, entryPoint: 'vs', buffers: [layouts.earthVertexLayout] },
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.sceneAtmosphereLayout],
+      }),
+      vertex: {
+        module: modules.atmosphere,
+        entryPoint: 'vs',
+        buffers: [layouts.earthVertexLayout],
+      },
       fragment: {
         module: modules.atmosphere,
         entryPoint: 'fs',
@@ -114,7 +126,11 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
     context.createRenderPipelineAsync({
       label: 'satellites',
       layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.satelliteLayout] }),
-      vertex: { module: modules.satellites, entryPoint: 'vs', constants: { atlas_shell_index: SHELL_RADII_KM.indexOf(CONSTANTS.ORBIT_RADIUS_KM) } },
+      vertex: {
+        module: modules.satellites,
+        entryPoint: 'vs',
+        constants: { atlas_shell_index: SHELL_RADII_KM.indexOf(CONSTANTS.ORBIT_RADIUS_KM) },
+      },
       fragment: {
         module: modules.satellites,
         entryPoint: 'fs',
@@ -129,8 +145,14 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
     }),
     context.createRenderPipelineAsync({
       label: 'satellites-culled',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.satelliteCulledLayout] }),
-      vertex: { module: modules.satellitesCulled, entryPoint: 'vs_culled', constants: { atlas_shell_index: SHELL_RADII_KM.indexOf(CONSTANTS.ORBIT_RADIUS_KM) } },
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.satelliteCulledLayout],
+      }),
+      vertex: {
+        module: modules.satellitesCulled,
+        entryPoint: 'vs_culled',
+        constants: { atlas_shell_index: SHELL_RADII_KM.indexOf(CONSTANTS.ORBIT_RADIUS_KM) },
+      },
       fragment: {
         module: modules.satellitesCulled,
         entryPoint: 'fs',
@@ -203,7 +225,9 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
     }),
     context.createRenderPipelineAsync({
       label: 'moon-foreground',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.sceneAtmosphereLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.sceneAtmosphereLayout],
+      }),
       vertex: { module: modules.moonForeground, entryPoint: 'vs' },
       fragment: {
         module: modules.moonForeground,
@@ -227,7 +251,9 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
     }),
     context.createRenderPipelineAsync({
       label: 'moon-earth-disk',
-      layout: layouts.device.createPipelineLayout({ bindGroupLayouts: [layouts.sceneAtmosphereLayout] }),
+      layout: layouts.device.createPipelineLayout({
+        bindGroupLayouts: [layouts.sceneAtmosphereLayout],
+      }),
       vertex: { module: modules.moonEarthDisk, entryPoint: 'vs' },
       fragment: {
         module: modules.moonEarthDisk,
@@ -264,7 +290,21 @@ export async function createScenePipelines({ context, layouts, modules }: Pipeli
         depthWriteEnabled: true,
         depthCompare: 'less',
       },
-    })
+    }),
   ]);
-  return { stars, starsCatalogBackground, starsCatalog, earth, atmosphere, satellites, satellitesCulled, beam, beamCulled, groundTerrain, moonForeground, moonEarthDisk, skyline };
+  return {
+    stars,
+    starsCatalogBackground,
+    starsCatalog,
+    earth,
+    atmosphere,
+    satellites,
+    satellitesCulled,
+    beam,
+    beamCulled,
+    groundTerrain,
+    moonForeground,
+    moonEarthDisk,
+    skyline,
+  };
 }

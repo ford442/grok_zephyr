@@ -45,7 +45,10 @@ export function packFacadeMeta(roofEquip: 0 | 1, displayType: SkylineDisplayType
   return roofEquip + displayType * 2;
 }
 
-export function unpackFacadeMeta(meta: number): { roofEquip: 0 | 1; displayType: SkylineDisplayType } {
+export function unpackFacadeMeta(meta: number): {
+  roofEquip: 0 | 1;
+  displayType: SkylineDisplayType;
+} {
   const packed = Math.round(meta);
   return {
     roofEquip: (packed % 2) as 0 | 1,

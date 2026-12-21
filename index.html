@@ -65,15 +65,29 @@
       <div class="title" aria-label="Application Title">◈ GROK ZEPHYR</div>
       <div class="stat" id="s-alt" aria-label="Altitude">Altitude : 720 km</div>
       <div class="stat" id="s-fleet" aria-label="Satellite Fleet Count">Fleet : 1,048,576</div>
-      <div class="stat" id="s-fps" aria-label="Frames Per Second" title="Frames per second — shown once the first frames have rendered">FPS : --</div>
+      <div
+        class="stat"
+        id="s-fps"
+        aria-label="Frames Per Second"
+        title="Frames per second — shown once the first frames have rendered"
+      >
+        FPS : --
+      </div>
       <div class="stat" id="s-view" aria-label="Current View Mode">View : 720km Horizon</div>
       <div class="stat" id="s-tuning" aria-label="Active View Tuning Profile">Tuning : Horizon</div>
-      <div class="stat" id="s-visible" aria-label="Visible Satellites" title="Satellites inside the view — shown once the first frames have rendered">Visible : --</div>
+      <div
+        class="stat"
+        id="s-visible"
+        aria-label="Visible Satellites"
+        title="Satellites inside the view — shown once the first frames have rendered"
+      >
+        Visible : --
+      </div>
       <div class="stat" id="s-quality" aria-label="Rendering Quality">Quality : HIGH</div>
       <div class="stat" id="s-sim-utc" aria-label="Simulation UTC">Sim UTC : —</div>
       <div class="stat" id="s-sim-rate" aria-label="Simulation Rate">Sim Rate : 1×</div>
       <div class="stat" id="s-tle-epoch" aria-label="TLE Data Epoch">TLE Epoch: —</div>
-      <div class="stat" id="s-tle-age" aria-label="TLE Data Age">TLE Age  : —</div>
+      <div class="stat" id="s-tle-age" aria-label="TLE Data Age">TLE Age : —</div>
 
       <div id="camera-controls">
         <div class="angle-display">
@@ -248,7 +262,9 @@
             <option value="beat">Beat (audio)</option>
             <option value="sparkle">Sparkle</option>
           </select>
-          <div id="stripsStatus" class="capture-note" role="status" aria-live="polite">Strips: off</div>
+          <div id="stripsStatus" class="capture-note" role="status" aria-live="polite">
+            Strips: off
+          </div>
           <div class="capture-note">
             Light show only &mdash; changes how satellites glow, not what they do.
           </div>
@@ -475,7 +491,9 @@
 
       <section id="capture-controls" class="control-group" aria-label="Capture">
         <div class="capture-label">CAPTURE</div>
-        <button class="capture-btn" id="capStill1x" title="Capture PNG (shortcut: P)">PNG 1x</button>
+        <button class="capture-btn" id="capStill1x" title="Capture PNG (shortcut: P)">
+          PNG 1x
+        </button>
         <button class="capture-btn" id="capStill2x">PNG 2x</button>
         <div class="capture-video-row">
           <select id="capVideoLength" aria-label="Video length">
@@ -506,7 +524,12 @@
 
       <section id="isl-controls" class="control-group" aria-label="Inter-satellite links">
         <div class="capture-label">ISL MESH</div>
-        <button class="capture-btn" id="islToggle" aria-pressed="true" title="Toggle optical ISL mesh">
+        <button
+          class="capture-btn"
+          id="islToggle"
+          aria-pressed="true"
+          title="Toggle optical ISL mesh"
+        >
           ISL LIGHT SHOW ON
         </button>
         <label class="tuning-row" for="islDensity">
@@ -570,9 +593,14 @@
 
       <section id="atlas-controls" class="control-group" aria-label="Subsatellite atlas">
         <h3>SUBSATELLITE ATLAS</h3>
-        <button class="capture-btn" id="atlasToggle" aria-pressed="false" disabled>POPULATION</button>
+        <button class="capture-btn" id="atlasToggle" aria-pressed="false" disabled>
+          POPULATION
+        </button>
         <div id="atlasStatus" class="capture-note" role="status">Atlas: off</div>
-        <div class="capture-note">Ground track (sphere): a stylized night-lights plate painted on the 550 km fleet, not population data.</div>
+        <div class="capture-note">
+          Ground track (sphere): a stylized night-lights plate painted on the 550 km fleet, not
+          population data.
+        </div>
       </section>
       <section id="brush-controls" class="control-group" aria-label="Light brush">
         <div class="capture-label">LIGHT BRUSH</div>

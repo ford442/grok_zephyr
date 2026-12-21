@@ -58,7 +58,12 @@ export interface WebGLFrame {
   viewMode: number;
   timeScale?: number;
   hostVelocity?: readonly [number, number, number];
-  station?: { positionEciKm: readonly [number, number, number]; zenithEci: readonly [number, number, number]; minimumElevationSin: number; active: boolean };
+  station?: {
+    positionEciKm: readonly [number, number, number];
+    zenithEci: readonly [number, number, number];
+    minimumElevationSin: number;
+    active: boolean;
+  };
   selectedSatellite?: number;
 }
 
@@ -207,8 +212,7 @@ export class WebGLRenderer {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
 
-    const groupData =
-      this.groupIds ?? new Uint32Array(this.orbital.numSatellites);
+    const groupData = this.groupIds ?? new Uint32Array(this.orbital.numSatellites);
     const groupFloat = new Float32Array(groupData.length);
     for (let i = 0; i < groupData.length; i++) {
       groupFloat[i] = groupData[i];
@@ -348,12 +352,7 @@ export class WebGLRenderer {
     this.ensurePickTarget();
   }
 
-  pickSatelliteAt(
-    frame: WebGLFrame,
-    clientX: number,
-    clientY: number,
-    pickSize = 16,
-  ): number {
+  pickSatelliteAt(frame: WebGLFrame, clientX: number, clientY: number, pickSize = 16): number {
     const gl = this.gl;
     this.ensurePickTarget();
     if (!this.pickFbo) return -1;
@@ -431,7 +430,13 @@ export class WebGLRenderer {
 
     this.pickFbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickFbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.pickTexture, 0);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.COLOR_ATTACHMENT0,
+      gl.TEXTURE_2D,
+      this.pickTexture,
+      0,
+    );
     gl.framebufferRenderbuffer(
       gl.FRAMEBUFFER,
       gl.DEPTH_ATTACHMENT,

@@ -89,8 +89,7 @@ test.describe('no WebGPU adapter', () => {
           '#controls button, #controls .time-label, #ground-preset-selector button',
         ),
         (el) => el.textContent ?? '',
-      )
-        .join(' '),
+      ).join(' '),
     );
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(text).toContain('HEARTBEAT');

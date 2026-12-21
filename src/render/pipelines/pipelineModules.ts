@@ -70,10 +70,7 @@ export function createPipelineModules(context: WebGPUContext): PipelineShaderMod
       SHADERS.render.postProcess.autoExposureHistogram,
       'auto-exposure-histogram',
     ),
-    autoExposureAdapt: shader(
-      SHADERS.render.postProcess.autoExposureAdapt,
-      'auto-exposure-adapt',
-    ),
+    autoExposureAdapt: shader(SHADERS.render.postProcess.autoExposureAdapt, 'auto-exposure-adapt'),
     stars: shader(SHADERS.render.stars, 'stars'),
     starsCatalog: shader(SHADERS.render.starsCatalog, 'stars-catalog'),
     earth: shader(SHADERS.render.earth, 'earth'),

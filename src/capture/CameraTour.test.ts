@@ -127,7 +127,9 @@ describe('built-in tours', () => {
   });
 
   it('rejects malformed tours', () => {
-    expect(() => validateTour({ ...simple, keyframes: [simple.keyframes[0]] })).toThrow(/two keyframes/);
+    expect(() => validateTour({ ...simple, keyframes: [simple.keyframes[0]] })).toThrow(
+      /two keyframes/,
+    );
     expect(() =>
       validateTour({
         ...simple,

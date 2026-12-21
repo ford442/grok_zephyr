@@ -10,8 +10,7 @@ import { MotionPreferenceController, type MotionSetting } from './MotionPreferen
 import { VIEW_SHORTCUTS, resolveShortcut } from './Shortcuts.js';
 import { createFocusTrap, type FocusTrap } from './FocusTrap.js';
 
-const CANVAS_DESCRIPTION =
-  'Real-time 3D simulation of a satellite constellation orbiting Earth.';
+const CANVAS_DESCRIPTION = 'Real-time 3D simulation of a satellite constellation orbiting Earth.';
 
 export interface A11yControllerOptions {
   canvas: HTMLCanvasElement;

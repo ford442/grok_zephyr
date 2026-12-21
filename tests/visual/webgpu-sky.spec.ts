@@ -12,7 +12,8 @@ import { dataUrlToPng, hideChrome } from './helpers.js';
  * placement is pinned by the CPU mirrors in src/render/SkyCatalog.test.ts.
  * The default URL keeps the procedural sky and the existing baselines.
  */
-const SKY_QUERY = 'capture=offscreen&sats=16384&seed=42&demo=0&simTime=180&timescale=0&hdr=0&sky=hip';
+const SKY_QUERY =
+  'capture=offscreen&sats=16384&seed=42&demo=0&simTime=180&timescale=0&hdr=0&sky=hip';
 
 const CASES = [
   { name: 'webgpu-sky-god-view', query: 'mode=1' },
@@ -20,10 +21,14 @@ const CASES = [
 ];
 
 async function captureAfterBoot(page: Page): Promise<string> {
-  await page.waitForFunction(() => {
-    const w = window as unknown as { zephyrGPU?: { capture: () => Promise<string> } };
-    return typeof w.zephyrGPU?.capture === 'function';
-  }, undefined, { timeout: 120_000 });
+  await page.waitForFunction(
+    () => {
+      const w = window as unknown as { zephyrGPU?: { capture: () => Promise<string> } };
+      return typeof w.zephyrGPU?.capture === 'function';
+    },
+    undefined,
+    { timeout: 120_000 },
+  );
   return page.evaluate(() => {
     const w = window as unknown as { zephyrGPU: { capture: () => Promise<string> } };
     return w.zephyrGPU.capture();

@@ -29,8 +29,7 @@ export function reserveBannerSpace(banner: HTMLElement): void {
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(apply).observe(banner);
 }
 
-export const FALLBACK_LIMITS =
-  'No volumetric beams, trails, TAA or Keplerian / J2 / SGP4 physics.';
+export const FALLBACK_LIMITS = 'No volumetric beams, trails, TAA or Keplerian / J2 / SGP4 physics.';
 
 export function fallbackBadgeHeadline(source: RendererSource): string {
   switch (source) {

@@ -105,7 +105,9 @@ export function readSavedConstellationSelection(): ChipCatalogId[] {
     if (!raw) return defaultConstellationSelection();
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return defaultConstellationSelection();
-    const ids = parsed.filter((v): v is ChipCatalogId => typeof v === 'string' && isChipCatalogId(v));
+    const ids = parsed.filter(
+      (v): v is ChipCatalogId => typeof v === 'string' && isChipCatalogId(v),
+    );
     return ids.length > 0 ? ids : defaultConstellationSelection();
   } catch {
     return defaultConstellationSelection();
