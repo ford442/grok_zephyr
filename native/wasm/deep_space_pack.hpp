@@ -6,7 +6,7 @@
  */
 #pragma once
 
-#include "../vallado/sgp4unit.h"
+#include "sgp4unit.h"
 #include "deep_space_record.hpp"
 
 namespace sgp4wasm {

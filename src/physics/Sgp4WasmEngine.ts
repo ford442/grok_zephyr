@@ -51,6 +51,7 @@ export interface Sgp4WasmModule {
   _sgp4_teme_to_gcrf?(inPtr: number, outPtr: number, unixMs: number, count: number): number;
   _sgp4_catalog_epoch_jd?(index: number): number;
   _sgp4_catalog_method?(index: number): number;
+  _sgp4_catalog_error?(index: number): number;
   _sgp4_catalog_count(): number;
   _sgp4_catalog_rejected_count?(): number;
   _sgp4_clear_catalog(): void;
@@ -115,11 +116,19 @@ export class Sgp4WasmEngine {
     return this.catalogCount;
   }
 
-  /** TLE records Vallado rejected on the last load (skipped, so later indices shift). */
+  /** TLE records Vallado rejected on the last load (they keep their catalog index). */
   get rejected(): number {
     return this.rejectedCount;
   }
 
+  /** `_malloc` that throws instead of letting a write land at address 0. */
+  private alloc(bytes: number): number {
+    const ptr = this.mod._malloc(bytes);
+    if (!ptr) throw new Error(`[Sgp4WasmEngine] WASM out of memory (${bytes} bytes)`);
+    return ptr;
+  }
+
+  /** Returns the catalog size: every input record, rejected ones included. */
   loadCatalog(tles: readonly TleLinePair[]): number {
     return this.loadPacked(packTleCatalog(tles));
   }
@@ -128,14 +137,11 @@ export class Sgp4WasmEngine {
     // A new catalog: the C++ side resets deferral on load, so drop the SDP4
     // records too; attachDeepSpaceKernel() hands the new ones over.
     this.detachDeepSpace();
-    const ptr = this.mod._malloc(packed.byteLength);
+    const ptr = this.alloc(packed.byteLength);
     try {
       this.mod.HEAPU8.set(packed, ptr);
       this.catalogCount = this.mod._sgp4_load_catalog(ptr, packed.byteLength);
-      const records = Math.floor(packed.byteLength / 260);
-      this.rejectedCount = this.mod._sgp4_catalog_rejected_count
-        ? this.mod._sgp4_catalog_rejected_count()
-        : Math.max(0, records - this.catalogCount);
+      this.rejectedCount = this.mod._sgp4_catalog_rejected_count?.() ?? 0;
       this.deepIndices = this.scanDeepSpace();
       return this.catalogCount;
     } finally {
@@ -210,7 +216,9 @@ export class Sgp4WasmEngine {
     if (!mod._sgp4_pack_deep_space || !mod.HEAPF64) return null;
     const doubles = mod._sgp4_pack_deep_space(0, 0);
     if (doubles <= 0) return null;
+    // No memory for the handoff: scalar Vallado keeps the deep-space records.
     const ptr = mod._malloc(doubles * 8);
+    if (!ptr) return null;
     try {
       if (mod._sgp4_pack_deep_space(ptr, doubles) !== doubles) return null;
       return mod.HEAPF64.slice(ptr >> 3, (ptr >> 3) + doubles);
@@ -252,9 +260,11 @@ export class Sgp4WasmEngine {
       return { eci: buffer.subarray(0, 0), errors };
     }
 
-    const ptr = this.mod._malloc(floats * 4);
-    const errPtr = this.mod._sgp4_propagate_batch_ex ? this.mod._malloc(limit * 4) : 0;
+    let ptr = 0;
+    let errPtr = 0;
     try {
+      ptr = this.alloc(floats * 4);
+      if (this.mod._sgp4_propagate_batch_ex) errPtr = this.alloc(limit * 4);
       const written = this.mod._sgp4_propagate_batch_ex
         ? this.mod._sgp4_propagate_batch_ex(unixMs, ptr, errPtr, startIndex, limit)
         : this.mod._sgp4_propagate_batch(unixMs, ptr, startIndex, limit);
@@ -272,7 +282,7 @@ export class Sgp4WasmEngine {
       };
     } finally {
       this.mod._free(ptr);
-      if (errPtr) this.mod._free(errPtr);
+      this.mod._free(errPtr);
     }
   }
 
@@ -315,7 +325,7 @@ export class Sgp4WasmEngine {
       return buffer.subarray(0, errors.length * 8);
     }
 
-    const ptr = this.mod._malloc(floats * 4);
+    const ptr = this.alloc(floats * 4);
     try {
       const written = this.mod._sgp4_propagate_batch_keplerian(unixMs, ptr, startIndex, limit);
       const copyFloats = written > 0 ? written * 8 : 0;
@@ -363,9 +373,11 @@ export class Sgp4WasmEngine {
       return buffer;
     }
 
-    const timesPtr = this.mod._malloc(epochCount * 8);
-    const outPtr = this.mod._malloc(floats * 4);
+    let timesPtr = 0;
+    let outPtr = 0;
     try {
+      timesPtr = this.alloc(epochCount * 8);
+      outPtr = this.alloc(floats * 4);
       const times = this.mod.HEAPF64.subarray(timesPtr >> 3, (timesPtr >> 3) + epochCount);
       for (let i = 0; i < epochCount; i++) times[i] = unixMs[i];
       const written = this.mod._sgp4_propagate_epochs(
@@ -412,9 +424,11 @@ export class Sgp4WasmEngine {
       buffer.set(state.subarray(0, floats));
       return buffer;
     }
-    const inPtr = this.mod._malloc(floats * 4);
-    const outPtr = this.mod._malloc(floats * 4);
+    let inPtr = 0;
+    let outPtr = 0;
     try {
+      inPtr = this.alloc(floats * 4);
+      outPtr = this.alloc(floats * 4);
       this.mod.HEAPF32.set(state.subarray(0, floats), inPtr >> 2);
       this.mod._sgp4_teme_to_gcrf(inPtr, outPtr, unixMs, count);
       buffer.set(this.mod.HEAPF32.subarray(outPtr >> 2, (outPtr >> 2) + floats));
@@ -443,7 +457,7 @@ export class Sgp4WasmEngine {
     const floats = limit * SGP4_GPU_FLOATS_PER_SLOT;
     if (limit <= 0 || !this.mod._sgp4_pack_gpu_elements) return 0;
 
-    const ptr = this.mod._malloc(floats * 4);
+    const ptr = this.alloc(floats * 4);
     try {
       const valid = this.mod._sgp4_pack_gpu_elements(baseUnixMs, ptr, startIndex, limit);
       if (valid < 0) return 0;
@@ -466,12 +480,17 @@ export class Sgp4WasmEngine {
 
   /**
    * Vallado's propagator branch for a catalog entry: 'n' runs near-earth SGP4
-   * (and gets a GPU slot), 'd' runs SDP4 on the CPU only. '' = unknown.
+   * (and gets a GPU slot), 'd' runs SDP4 on the CPU only. '' = rejected / unknown.
    */
   catalogMethod(index: number): 'n' | 'd' | '' {
     if (!this.mod._sgp4_catalog_method) return '';
     const code = this.mod._sgp4_catalog_method(index);
     return code === 110 ? 'n' : code === 100 ? 'd' : '';
+  }
+
+  /** Vallado error that rejected a catalog entry at load, or null if accepted. */
+  catalogError(index: number): number | null {
+    return this.mod._sgp4_catalog_error?.(index) || null;
   }
 
   clear(): void {

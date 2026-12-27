@@ -14,7 +14,7 @@ import type { WebGPUContext } from './WebGPUContext.js';
 import { getActiveFleetSize } from '@/core/FleetScale.js';
 import type { TLEData } from '@/types/index.js';
 import type { OrbitalElements, MergedCatalogSegment } from './OrbitalElements.js';
-import { PHYSICS_MODE, readKeplerianExtended } from '@/physics/index.js';
+import { PHYSICS_MODE, readKeplerianExtended, sgp4ErrorFromFlag } from '@/physics/index.js';
 import type { TlePropagator } from '@/physics/index.js';
 import type { Sgp4PropagationClass } from '@/physics/TlePropagator.js';
 import type { GroupVisibilityState } from '@/data/ConstellationGroups.js';
@@ -238,11 +238,14 @@ export class SatelliteGPUBuffer implements SatelliteFrameBuffers {
     propagation: Sgp4PropagationClass | null;
   } {
     const ext = readKeplerianExtended(this.store.extendedElementData, index);
-    const error = ext.realismFlag < 0 ? Math.round(-ext.realismFlag) : null;
     const prop = this.sgp4.propagator as {
+      catalogError?: (i: number) => number | null;
       catalogEpochJd?: (i: number) => number;
       propagationClass?: (i: number) => Sgp4PropagationClass;
     } | null;
+    // The flag carries re-anchor errors; a rejected TLE also reports when
+    // realism is off and every slot holds plain shell elements.
+    const error = sgp4ErrorFromFlag(ext.realismFlag) ?? prop?.catalogError?.(index) ?? null;
     return {
       error,
       epochJd: prop?.catalogEpochJd?.(index) ?? 0,

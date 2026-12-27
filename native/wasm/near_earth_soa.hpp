@@ -10,7 +10,7 @@
 
 #include <vector>
 
-#include "../vallado/sgp4unit.h"
+#include "sgp4unit.h"
 
 namespace sgp4wasm {
 
