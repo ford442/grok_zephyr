@@ -14,6 +14,15 @@
 # Each has its own byte cap; SDP4 lives in its own file precisely so that the
 # near-earth cap (80 KiB) does not have to move.
 #
+# The em++ version is pinned in native/emsdk-version (CI installs from the same
+# file). A release build with any other version is refused: it emits different
+# bytes, which CI's "committed copy" diff rejects.
+#
+#   WASM_NO_CLOSURE=1 native/build.sh   # skip --closure 1 (different JS glue;
+#                                       # not for committing)
+#
+# native/wasm/** compiles with -Wall -Wextra -Werror; vallado/ is left as is.
+#
 # Every run also writes native/compile_commands.json for clangd (see .clangd).
 # em++ stays the only command that emits wasm; the database names clang++ so an
 # editor can parse both translation units without Emscripten's driver. There is
@@ -26,7 +35,7 @@ PROFILE="${1:-release}"
 SGP4_WASM_MAX_BYTES="${SGP4_WASM_MAX_BYTES:-${WASM_MAX_BYTES:-81920}}"
 SDP4_WASM_MAX_BYTES="${SDP4_WASM_MAX_BYTES:-40960}"
 
-SGP4_EXPORTS='["_sgp4_load_catalog","_sgp4_propagate_batch","_sgp4_propagate_batch_ex","_sgp4_propagate_batch_keplerian","_sgp4_pack_gpu_elements","_sgp4_propagate_epochs","_sgp4_teme_to_gcrf","_sgp4_catalog_epoch_jd","_sgp4_catalog_method","_sgp4_catalog_count","_sgp4_catalog_rejected_count","_sgp4_clear_catalog","_sgp4_pack_deep_space","_sgp4_set_deep_space_deferred","_malloc","_free"]'
+SGP4_EXPORTS='["_sgp4_load_catalog","_sgp4_propagate_batch","_sgp4_propagate_batch_ex","_sgp4_propagate_batch_keplerian","_sgp4_pack_gpu_elements","_sgp4_propagate_epochs","_sgp4_teme_to_gcrf","_sgp4_catalog_epoch_jd","_sgp4_catalog_method","_sgp4_catalog_error","_sgp4_catalog_count","_sgp4_catalog_rejected_count","_sgp4_clear_catalog","_sgp4_pack_deep_space","_sgp4_set_deep_space_deferred","_malloc","_free"]'
 SGP4_RUNTIME='["ccall","cwrap","HEAPF32","HEAPF64","HEAPU8","HEAP32"]'
 SGP4_SOURCES=(
   "$NATIVE/vallado/sgp4unit.cpp"
@@ -48,19 +57,21 @@ COMPILE_FLAGS=(
   -std=c++17
   -fno-exceptions
   -fno-rtti
-  -I "$NATIVE/vallado"
   -I "$NATIVE/wasm"
   -DSGP4_ENABLE_TEME_GCRF=1
 )
-TU_FLAGS=(
-  -std=c++17
-  -fno-exceptions
-  -fno-rtti
-  -msimd128
-  -I "$NATIVE/vallado"
-  -I "$NATIVE/wasm"
-  -DSGP4_ENABLE_TEME_GCRF=1
-)
+# Our wrapper code only. Vallado's headers reach these TUs through -isystem, so
+# their warnings stay quiet; the Vallado .cpp files get no warning flags at all.
+WARN_FLAGS=(-Wall -Wextra -Werror)
+
+# set_tu_flags <source>: fill TU with the flags that source parses under.
+set_tu_flags() {
+  case "$1" in
+    "$NATIVE"/wasm/*) TU=("${COMPILE_FLAGS[@]}" -isystem "$NATIVE/vallado" "${WARN_FLAGS[@]}") ;;
+    *) TU=("${COMPILE_FLAGS[@]}" -I "$NATIVE/vallado") ;;
+  esac
+}
+
 # Link options shared by both modules (only sources and exports differ).
 LINK_COMMON=(
   -s WASM=1
@@ -90,8 +101,9 @@ write_compile_commands() {
       [[ $first -eq 1 ]] || echo ","
       first=0
       printf '  {\n    "directory": "%s",\n    "file": "%s",\n    "arguments": [' "$NATIVE" "$src"
-      printf '"clang++", "--target=wasm32-unknown-unknown"'
-      for flag in "${TU_FLAGS[@]}"; do printf ', "%s"' "$flag"; done
+      printf '"clang++", "--target=wasm32-unknown-unknown", "-msimd128"'
+      set_tu_flags "$src"
+      for flag in "${TU[@]}"; do printf ', "%s"' "$flag"; done
       printf ', "-c", "%s"]\n  }' "$src"
     done
     echo ""
@@ -107,9 +119,22 @@ if ! command -v em++ >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "em++ $(em++ --version | head -n1)"
+EMSDK_PIN="$(tr -d '[:space:]' < "$NATIVE/emsdk-version")"
+EMXX_BANNER="$(em++ --version | head -n1)"
+EMXX_VERSION="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$EMXX_BANNER" | head -n1 || true)"
+echo "em++ $EMXX_BANNER"
+if [[ "$EMXX_VERSION" != "$EMSDK_PIN" ]]; then
+  msg="em++ ${EMXX_VERSION:-unknown} does not match native/emsdk-version ($EMSDK_PIN)"
+  if [[ "$PROFILE" == "release" ]]; then
+    echo "error: $msg. Run: emsdk install $EMSDK_PIN && emsdk activate $EMSDK_PIN" >&2
+    exit 1
+  fi
+  echo "warning: $msg ($PROFILE output is not committed, continuing)" >&2
+fi
 
 # build_module <name> <out_dir> <exports> <runtime> <closure:0|1> <extra flags...> -- <sources...>
+# Compiles one object per source (warning flags differ between wasm/ and
+# vallado/), then links.
 build_module() {
   local name="$1" out_dir="$2" exports="$3" runtime="$4" closure="$5"
   shift 5
@@ -119,26 +144,46 @@ build_module() {
     shift
   done
   shift
-  local sources=("$@")
+  local obj_dir="$NATIVE/out/obj/$PROFILE/$name"
+  mkdir -p "$out_dir" "$obj_dir"
+
+  # INITIAL_MEMORY, ASSERTIONS etc. are link-only: keep them off the compile.
+  local cflags=() i
+  for ((i = 0; i < ${#extra[@]}; i++)); do
+    if [[ "${extra[i]}" == "-s" ]]; then
+      i=$((i + 1))
+    else
+      cflags+=("${extra[i]}")
+    fi
+  done
+
+  local objects=() src obj
+  for src in "$@"; do
+    obj="$obj_dir/$(basename "${src%.cpp}").o"
+    set_tu_flags "$src"
+    em++ -c "${cflags[@]}" "${TU[@]}" -s STRICT=1 "$src" -o "$obj"
+    objects+=("$obj")
+  done
+
   local link=(
     "${extra[@]}"
-    "${COMPILE_FLAGS[@]}"
-    "${sources[@]}"
+    -fno-exceptions
+    -fno-rtti
+    "${objects[@]}"
     "${LINK_COMMON[@]}"
     -s EXPORTED_FUNCTIONS="$exports"
     -s EXPORTED_RUNTIME_METHODS="$runtime"
   )
-  mkdir -p "$out_dir"
   if [[ "$closure" -eq 1 ]]; then
-    # --closure 1 is attempted; if Emscripten rejects it with EXPORT_ES6, retry without.
-    set +e
-    em++ "${link[@]}" --closure 1 -o "$out_dir/$name.js"
-    local status=$?
-    set -e
-    if [[ "$status" -eq 0 ]]; then
+    if [[ "${WASM_NO_CLOSURE:-0}" == "1" ]]; then
+      echo "warning: WASM_NO_CLOSURE=1, linking $name without Closure (do not commit this)" >&2
+    else
+      if ! em++ "${link[@]}" --closure 1 -o "$out_dir/$name.js"; then
+        echo "error: --closure 1 link failed for $name. Set WASM_NO_CLOSURE=1 to build without it." >&2
+        exit 1
+      fi
       return 0
     fi
-    echo "warning: --closure 1 failed for $name; rebuilding without Closure" >&2
   fi
   em++ "${link[@]}" -o "$out_dir/$name.js"
 }
@@ -171,6 +216,7 @@ if [[ "$PROFILE" == "oracle" ]]; then
   mkdir -p "$OUT_DIR"
   em++ -O3 -msimd128 -DNDEBUG \
     "${COMPILE_FLAGS[@]}" \
+    -I "$NATIVE/vallado" \
     "$NATIVE/vallado/sgp4unit.cpp" "$NATIVE/vallado/sgp4io.cpp" "$NATIVE/vallado/sgp4ext.cpp" \
     "$NATIVE/test/kernel_oracle.cpp" \
     -s ENVIRONMENT=node -s EXIT_RUNTIME=1 -s ALLOW_MEMORY_GROWTH=1 \

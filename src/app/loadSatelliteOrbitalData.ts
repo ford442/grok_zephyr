@@ -128,7 +128,7 @@ async function applyMergedCatalog(
       const rejected = propagator.rejectedCount();
       if (rejected > 0) {
         console.warn(
-          `[GrokZephyr] SGP4 catalog rejected ${rejected} TLE(s) (parse or Vallado init error) — skipped`,
+          `[GrokZephyr] SGP4 catalog rejected ${rejected} TLE(s) (parse or Vallado init error) — drawn on shell orbits`,
         );
         rt.dataSourceLabel = `${rt.dataSourceLabel} · ${rejected} TLE rejected`;
         rt.ui.setDataSource(rt.dataSourceLabel);

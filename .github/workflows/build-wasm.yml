@@ -20,10 +20,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # One pin for CI and local builds (native/build.sh checks the same file).
+      - name: Read the emsdk pin
+        id: emsdk
+        run: echo "version=$(cat native/emsdk-version)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Emscripten
         uses: mymindstorm/setup-emsdk@v14
         with:
-          version: '6.0.6'
+          version: ${{ steps.emsdk.outputs.version }}
 
       # One release compile emits both modules: public/sgp4.wasm (catalog +
       # near-earth SIMD kernel, 80 KiB cap) and public/sdp4.wasm (deep-space
@@ -64,7 +69,7 @@ jobs:
       # kernels must still agree with the satellite.js oracle, and the shipped
       # sdp4.wasm must match scalar Vallado in sgp4.wasm bit for bit.
       - name: Check freshly built WASM against the TypeScript reference
-        run: npx vitest run src/physics/sgp4CatalogAuthority.test.ts src/physics/sgp4NearEarth.test.ts src/physics/Sgp4WasmEngine.test.ts src/physics/Sdp4WasmEngine.test.ts
+        run: npx vitest run src/physics/sgp4CatalogAuthority.test.ts src/physics/sgp4NearEarth.test.ts src/physics/Sgp4WasmEngine.test.ts src/physics/Sdp4WasmEngine.test.ts src/physics/sgp4RejectedRecords.test.ts
 
       - name: Upload WASM artifacts
         uses: actions/upload-artifact@v4

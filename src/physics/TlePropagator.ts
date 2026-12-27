@@ -17,6 +17,7 @@ import { packTleCatalog } from './packTleCatalog.js';
 import { Sgp4WasmEngine, type DeepSpaceKernel } from './Sgp4WasmEngine.js';
 import { Sgp4WorkerClient, type Sgp4PropagatePacked } from './Sgp4Worker.js';
 import { packExtendedFromEciBatch } from './sgp4PackExtended.js';
+import { writeKeplerianExtended } from './extendedElements.js';
 import {
   SGP4_GPU_FLOATS_PER_SLOT,
   SGP4_GPU_HEADER_FLOATS,
@@ -31,6 +32,12 @@ export interface TleRecord {
   line2: string;
   /** satellite.js record, parsed on first read (fallback / oracle paths only). */
   readonly satrec: SatRec;
+  /**
+   * satellite.js `sgp4init` error (0 = accepted), captured at parse time because
+   * every later `propagate()` overwrites `satrec.error`. Non-zero rejects the
+   * record for good, as the WASM catalog does.
+   */
+  readonly initError: number;
 }
 
 /**
@@ -51,15 +58,49 @@ export interface Sgp4PropagationClassCounts {
 /** Retain the TLE lines; parse to a satellite.js satrec only if something asks. */
 function makeRecord(tle: TLEData): TleRecord {
   let parsed: SatRec | null = null;
+  let initError = 0;
+  const parse = (): SatRec => {
+    if (!parsed) {
+      parsed = twoline2satrec(tle.line1, tle.line2);
+      initError = parsed.error;
+    }
+    return parsed;
+  };
   return {
     name: tle.name,
     line1: tle.line1,
     line2: tle.line2,
     get satrec(): SatRec {
-      parsed ??= twoline2satrec(tle.line1, tle.line2);
-      return parsed;
+      return parse();
+    },
+    get initError(): number {
+      parse();
+      return initError;
     },
   };
+}
+
+/** One satellite.js propagation: a state (km, km/s), or the error that stopped it. */
+type JsState =
+  | {
+      error: 0;
+      position: { x: number; y: number; z: number };
+      velocity: { x: number; y: number; z: number };
+    }
+  | { error: number };
+
+function propagateRecordJs(record: TleRecord, dateMs: number): JsState {
+  if (record.initError) return { error: record.initError };
+  const result = propagate(record.satrec, new Date(dateMs));
+  if (
+    !result.position ||
+    typeof result.position === 'boolean' ||
+    !result.velocity ||
+    typeof result.velocity === 'boolean'
+  ) {
+    return { error: record.satrec.error || 1 };
+  }
+  return { error: 0, position: result.position, velocity: result.velocity };
 }
 
 export type Sgp4Backend = 'wasm' | 'js';
@@ -126,7 +167,8 @@ export class TlePropagator {
 
     let valid = 0;
     for (let i = 0; i < limit; i++) {
-      const el = sgp4MeanElementsFromSatrec(this.records[start + i].satrec);
+      const record = this.records[start + i];
+      const el = record.initError ? null : sgp4MeanElementsFromSatrec(record.satrec);
       packSgp4GpuSlot(dest, destSlotBase + i, el, baseUnixMs);
       if (el) valid++;
     }
@@ -142,8 +184,9 @@ export class TlePropagator {
       if (method === 'd') return 'sdp4-cpu';
       return 'j2';
     }
-    const satrec = this.records[index].satrec;
-    if (satrec.error) return 'j2';
+    const record = this.records[index];
+    if (record.initError) return 'j2';
+    const satrec = record.satrec;
     // isNearEarth is the same period < 225 min test that sets satrec.method.
     return isNearEarth(satrec.no) ? 'sgp4-gpu' : 'sdp4-cpu';
   }
@@ -163,19 +206,26 @@ export class TlePropagator {
   /**
    * TLEs rejected on load. With WASM up this is Vallado's own count
    * (`sgp4_catalog_rejected_count`); otherwise the satellite.js records that
-   * failed to parse or came back with an error, which forces a lazy parse.
+   * failed to parse or to initialise, which forces a lazy parse.
    */
   rejectedCount(): number {
     if (this.wasmEngine) return this.wasmEngine.rejected;
     let errored = 0;
     for (const rec of this.records) {
       try {
-        if (rec.satrec.error) errored++;
+        if (rec.initError) errored++;
       } catch {
         errored++;
       }
     }
     return errored;
+  }
+
+  /** Error that rejected catalog entry `index` at load, or null if accepted. */
+  catalogError(index: number): number | null {
+    if (index < 0 || index >= this.records.length) return null;
+    if (this.wasmEngine) return this.wasmEngine.catalogError(index);
+    return this.records[index].initError || null;
   }
 
   setOutputFrame(frame: Sgp4OutputFrame): void {
@@ -263,18 +313,9 @@ export class TlePropagator {
 
   /** SGP4 ECI position (km) at simulation wall-clock offset from Unix epoch. */
   propagatePositionEci(index: number, dateMs: number): [number, number, number] | null {
-    if (this.wasmEngine) {
-      const batch = this.wasmEngine.propagateBatch(dateMs, index, 1);
-      if (batch.length < 3) return null;
-      return [batch[0], batch[1], batch[2]];
-    }
-
-    const record = this.records[index];
-    if (!record) return null;
-
-    const result = propagate(record.satrec, new Date(dateMs));
-    if (!result.position || typeof result.position === 'boolean') return null;
-    return [result.position.x, result.position.y, result.position.z];
+    const state = this.propagateStateEci(index, dateMs);
+    if (!state) return null;
+    return [state.position.x, state.position.y, state.position.z];
   }
 
   /** Derive osculating Keplerian elements from SGP4 at the given instant. */
@@ -352,6 +393,10 @@ export class TlePropagator {
     }
 
     const limit = Math.min(count, Math.max(0, this.records.length - startIndex));
+    if (dest) {
+      dest.set(this.packJsBatch(dateMs, startIndex, limit), startIndex * 8);
+      return;
+    }
     for (let i = 0; i < limit; i++) {
       const state = this.propagateStateJs(startIndex + i, dateMs);
       if (!state) {
@@ -359,6 +404,21 @@ export class TlePropagator {
       }
       write(startIndex + i, eciStateToKeplerian(state.position, state.velocity));
     }
+  }
+
+  /** satellite.js twin of the WASM Keplerian batch: errored slots are zeros + flag −error. */
+  private packJsBatch(dateMs: number, startIndex: number, count: number): Float32Array {
+    const limit = Math.min(count, Math.max(0, this.records.length - startIndex));
+    const dest = new Float32Array(limit * 8);
+    for (let i = 0; i < limit; i++) {
+      const state = propagateRecordJs(this.records[startIndex + i], dateMs);
+      if ('position' in state) {
+        writeKeplerianExtended(dest, i, eciStateToKeplerian(state.position, state.velocity));
+      } else {
+        dest[i * 8 + 7] = -Math.abs(state.error);
+      }
+    }
+    return dest;
   }
 
   /** Off-main-thread pack when the SGP4 worker is available. */
@@ -378,14 +438,8 @@ export class TlePropagator {
       const dest = this.wasmEngine.propagateBatchKeplerian(dateMs, startIndex, count);
       return { start: startIndex, count: dest.length / 8, extended: dest };
     }
-    const dest = new Float32Array(count * 8);
-    this.applyKeplerianBatch(dateMs, startIndex, count, (index, state) => {
-      dest.set(
-        [state.a, state.e, state.inc, state.raan, state.argp, state.M0, state.n, 1],
-        (index - startIndex) * 8,
-      );
-    });
-    return { start: startIndex, count, extended: dest };
+    const dest = this.packJsBatch(dateMs, startIndex, count);
+    return { start: startIndex, count: dest.length / 8, extended: dest };
   }
 
   /**
@@ -420,8 +474,8 @@ export class TlePropagator {
       return this.wasmEngine.catalogEpochJd(index);
     }
     const rec = this.records[index];
-    const sat = rec?.satrec as { jdsatepoch?: number } | undefined;
-    return sat?.jdsatepoch ?? 0;
+    if (!rec || rec.initError) return 0;
+    return (rec.satrec as { jdsatepoch?: number }).jdsatepoch ?? 0;
   }
 
   usesSgp4Worker(): boolean {
@@ -446,8 +500,13 @@ export class TlePropagator {
       if (!this.batchScratch || this.batchScratch.length < 6) {
         this.batchScratch = new Float32Array(6);
       }
-      const batch = this.wasmEngine.propagateBatch(dateMs, index, 1, this.batchScratch);
-      if (batch.length < 6) return null;
+      const { eci: batch, errors } = this.wasmEngine.propagateBatchEx(
+        dateMs,
+        index,
+        1,
+        this.batchScratch,
+      );
+      if (batch.length < 6 || errors[0]) return null;
       return {
         position: { x: batch[0], y: batch[1], z: batch[2] },
         velocity: { x: batch[3], y: batch[4], z: batch[5] },
@@ -466,15 +525,7 @@ export class TlePropagator {
     const record = this.records[index];
     if (!record) return null;
 
-    const result = propagate(record.satrec, new Date(dateMs));
-    if (
-      !result.position ||
-      typeof result.position === 'boolean' ||
-      !result.velocity ||
-      typeof result.velocity === 'boolean'
-    ) {
-      return null;
-    }
-    return { position: result.position, velocity: result.velocity };
+    const state = propagateRecordJs(record, dateMs);
+    return 'position' in state ? state : null;
   }
 }

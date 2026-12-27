@@ -54,6 +54,8 @@ export interface KeplerianBatchPropagator {
   propagationClassCounts?(): Sgp4PropagationClassCounts;
   /** TLEs the propagator (or WASM catalog) rejected on load. */
   rejectedCount?(): number;
+  /** Error that rejected catalog entry `index` at load, or null if accepted. */
+  catalogError?(index: number): number | null;
   setOutputFrame?(frame: 'teme' | 'gcrf'): void;
 }
 
@@ -158,7 +160,6 @@ export class Sgp4ReanchorService {
   rebuild(anchorSimTime: number): void {
     const dateMs = this.simEpochMs + anchorSimTime * 1000;
     const data = this.store.extendedElementData;
-    const orb = this.store.orbitalElementData;
 
     if (this.realismEnabled && this.propagator && this.tleRealCount > 0) {
       this.propagator.applyKeplerianBatch(
@@ -170,19 +171,42 @@ export class Sgp4ReanchorService {
         },
         data,
       );
+      this.applyErrorFallback(0, this.tleRealCount);
     }
 
     const start = this.realismEnabled ? this.tleRealCount : 0;
     for (let i = start; i < this.store.numSatellites; i++) {
-      const base = i * 4;
-      writeShellExtended(
-        data,
-        i,
-        orb[base],
-        orb[base + 1],
-        orb[base + 2],
-        (orb[base + 3] >> 8) & 0xff,
-      );
+      this.writeShell(i);
+    }
+  }
+
+  private writeShell(index: number): void {
+    const orb = this.store.orbitalElementData;
+    const base = index * 4;
+    writeShellExtended(
+      this.store.extendedElementData,
+      index,
+      orb[base],
+      orb[base + 1],
+      orb[base + 2],
+      (orb[base + 3] >> 8) & 0xff,
+    );
+  }
+
+  /**
+   * Re-anchor batches leave a rejected or decayed slot as zeros with flag −error.
+   * Give it the shell orbit (the zeros would draw it at Earth's centre) and keep
+   * the flag, which the inspector reads.
+   */
+  private applyErrorFallback(start: number, end: number): void {
+    const data = this.store.extendedElementData;
+    for (let i = start; i < end; i++) {
+      const flagAt = i * EXTENDED_FLOATS_PER_SATELLITE + 7;
+      const flag = data[flagAt];
+      if (flag < 0) {
+        this.writeShell(i);
+        data[flagAt] = flag;
+      }
     }
   }
 
@@ -216,6 +240,7 @@ export class Sgp4ReanchorService {
       },
       data,
     );
+    this.applyErrorFallback(start, end);
 
     this.reanchorCursor = end;
     return { start, end };
@@ -252,6 +277,7 @@ export class Sgp4ReanchorService {
           packed.extended,
           packed.start * EXTENDED_FLOATS_PER_SATELLITE,
         );
+        this.applyErrorFallback(plan.start, plan.end);
         this.lastReanchorMainMs = performance.now() - t0;
       } else {
         const t0 = performance.now();
@@ -264,6 +290,7 @@ export class Sgp4ReanchorService {
           },
           this.store.extendedElementData,
         );
+        this.applyErrorFallback(plan.start, plan.end);
         this.lastReanchorMainMs = performance.now() - t0;
       }
       this.reanchorCursor = plan.end;

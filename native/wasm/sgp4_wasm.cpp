@@ -12,6 +12,11 @@
  *
  * Near-earth fields are copied into SoA after twoline2rv. Records with
  * method == 'n' propagate through the SIMD SoA kernel (near_earth_kernel.hpp).
+ * The catalog holds one entry per input record, so index i is always the i-th
+ * TLE (TypeScript keys names, ids, groups and GPU slots on it). A record that
+ * twoline2rv / sgp4init rejects stays as a placeholder with method == 0 and its
+ * Vallado error: it is never propagated, and reports zeros plus that error.
+ *
  * method == 'd' (SDP4) runs scalar Vallado sgp4() on elsetrec — unless the
  * separate deep-space module (sdp4.wasm, sdp4_wasm.cpp) has taken them over:
  * sgp4_pack_deep_space hands it the records, and sgp4_set_deep_space_deferred
@@ -23,8 +28,8 @@
 #include <cstring>
 #include <vector>
 
-#include "../vallado/sgp4io.h"
-#include "../vallado/sgp4unit.h"
+#include "sgp4io.h"
+#include "sgp4unit.h"
 #include "deep_space_pack.hpp"
 #include "keplerian.hpp"
 #include "near_earth_kernel.hpp"
@@ -46,7 +51,7 @@ constexpr int kStateFloats = 6;
 std::vector<elsetrec> g_catalog;
 sgp4wasm::NearEarthSoa g_near;
 gravconsttype g_grav = wgs72;
-/** Records the last sgp4_load_catalog skipped (twoline2rv / sgp4init error). */
+/** Records the last sgp4_load_catalog rejected (twoline2rv / sgp4init error). */
 int g_rejected = 0;
 /**
  * True while sdp4.wasm owns this catalog's deep-space records: their slots are
@@ -56,6 +61,8 @@ int g_rejected = 0;
 bool g_deep_deferred = false;
 /** Error code of a deferred deep-space slot (never a Vallado code, 1..6). */
 constexpr int kDeferredError = 99;
+/** elsetrec.method of a rejected record: neither 'n' nor 'd'. */
+constexpr char kRejectedMethod = 0;
 
 std::vector<float> g_rx, g_ry, g_rz, g_vx, g_vy, g_vz;
 std::vector<int> g_err_scratch;
@@ -145,10 +152,13 @@ void propagateNearEarthOne(int catalog_index, int slot, double tsince, const sgp
 }
 
 void propagateOne(int catalog_index, int slot, double tsince, const sgp4wasm::GravCache& gc) {
-  if (g_near.method[static_cast<size_t>(catalog_index)] == 'd') {
+  const size_t a = static_cast<size_t>(catalog_index);
+  if (g_near.method[a] == 'n') {
+    propagateNearEarthOne(catalog_index, slot, tsince, gc);
+  } else if (g_near.method[a] == 'd') {
     propagateDeepSpace(catalog_index, slot, tsince);
   } else {
-    propagateNearEarthOne(catalog_index, slot, tsince, gc);
+    storeState(slot, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, g_catalog[a].error);
   }
 }
 
@@ -199,7 +209,7 @@ extern "C" {
 
 int sgp4_catalog_count() { return static_cast<int>(g_catalog.size()); }
 
-/** TLE records rejected by the last sgp4_load_catalog (they are compacted out). */
+/** TLE records rejected by the last sgp4_load_catalog (they keep their index). */
 int sgp4_catalog_rejected_count() { return g_rejected; }
 
 void sgp4_clear_catalog() {
@@ -217,7 +227,10 @@ void sgp4_clear_catalog() {
   g_tsince.clear();
 }
 
-/** Load TLE catalog from packed bytes (see header). Returns satellites loaded. */
+/**
+ * Load TLE catalog from packed bytes (see header). Returns the catalog size,
+ * which is the input record count, rejected records included.
+ */
 int sgp4_load_catalog(const char* data, int byte_length) {
   g_catalog.clear();
   g_near.clear();
@@ -233,11 +246,15 @@ int sgp4_load_catalog(const char* data, int byte_length) {
   for (int i = 0; i < max_records; i++) {
     const char* record = data + i * kTleRecordBytes;
     elsetrec satrec{};
-    if (loadSatrecFromLines(record, record + kTleLineBytes, satrec)) {
-      g_catalog.push_back(satrec);
-    } else {
+    if (!loadSatrecFromLines(record, record + kTleLineBytes, satrec)) {
+      // Keep the slot but none of the half-initialised fields.
+      const int error = satrec.error;
+      satrec = elsetrec{};
+      satrec.error = error;
+      satrec.method = kRejectedMethod;
       g_rejected++;
     }
+    g_catalog.push_back(satrec);
   }
 
   syncCatalogSoa();
@@ -313,7 +330,7 @@ int sgp4_propagate_batch_keplerian(double unix_ms, float* out, int start_index, 
  * Pack the physics mode-3 GPU records for [start_index, start_index + count).
  *
  * Writes count × 12 floats (see src/physics/sgp4NearEarth.ts for the layout the
- * WGSL kernel reads). Deep-space and errored records get a zeroed slot, which
+ * WGSL kernel reads). Deep-space and rejected records get a zeroed slot, which
  * the shader reads as "no SGP4 record" and falls back to the Keplerian anchor.
  * The secular phases are advanced to `base_unix_ms` here in double precision;
  * the GPU only ever multiplies rates by a small delta.
@@ -334,7 +351,7 @@ int sgp4_pack_gpu_elements(double base_unix_ms, float* out, int start_index, int
   for (int i = 0; i < limit; i++) {
     const size_t a = static_cast<size_t>(start_index + i);
     float* dst = out + i * sgp4wasm::kGpuSlotFloats;
-    if (g_near.method[a] == 'd' || !(g_near.no[a] > 0.0)) {
+    if (g_near.method[a] != 'n' || !(g_near.no[a] > 0.0)) {
       for (int k = 0; k < sgp4wasm::kGpuSlotFloats; k++) {
         dst[k] = 0.0f;
       }
@@ -360,12 +377,21 @@ int sgp4_pack_gpu_elements(double base_unix_ms, float* out, int start_index, int
   return valid;
 }
 
-/** Vallado method for catalog index: 'n' (near-earth SGP4), 'd' (SDP4), 0 out of range. */
+/** Vallado method for catalog index: 'n' (near-earth SGP4), 'd' (SDP4), 0 rejected / out of range. */
 int sgp4_catalog_method(int index) {
   if (index < 0 || index >= static_cast<int>(g_near.method.size())) {
     return 0;
   }
   return g_near.method[static_cast<size_t>(index)];
+}
+
+/** Vallado error that rejected catalog index at load, or 0 (accepted / out of range). */
+int sgp4_catalog_error(int index) {
+  if (index < 0 || index >= static_cast<int>(g_catalog.size())) {
+    return 0;
+  }
+  const size_t a = static_cast<size_t>(index);
+  return g_near.method[a] == kRejectedMethod ? g_catalog[a].error : 0;
 }
 
 /**
@@ -393,7 +419,13 @@ int sgp4_propagate_epochs(
     const int index = start_index + s;
     const size_t a = static_cast<size_t>(index);
     const double epoch = g_near.epoch_jd[a];
-    const bool near_earth = g_near.method[a] != 'd';
+    if (g_near.method[a] == kRejectedMethod) {
+      std::memset(out + s * epoch_count * kStateFloats, 0,
+                  static_cast<size_t>(epoch_count) * kStateFloats * sizeof(float));
+      written += epoch_count;
+      continue;
+    }
+    const bool near_earth = g_near.method[a] == 'n';
     int e = 0;
     // Near-earth pairs two epochs of the same satellite onto the two lanes.
     for (; near_earth && e + 2 <= epoch_count; e += 2) {

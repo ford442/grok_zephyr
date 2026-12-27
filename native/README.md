@@ -9,7 +9,7 @@ Batch SGP4/SDP4 propagation using David Vallado's reference C++ implementation, 
 
 ## Emscripten pin
 
-CI and local release builds use **emsdk 6.0.6** (`em++`). Install:
+CI and local release builds use the `em++` version in [`native/emsdk-version`](emsdk-version) (currently **6.0.6**). `build-wasm.yml` installs from that file and `native/build.sh` checks `em++ --version` against it: a release build with any other version stops, because it would emit different bytes than CI (debug and oracle builds only warn). To upgrade, change the file and commit the rebuilt artifacts. Install:
 
 ```bash
 ./emsdk install 6.0.6
@@ -38,6 +38,10 @@ em++ -std=c++17 -O3 -flto -msimd128 -fno-exceptions -fno-rtti -DNDEBUG
   -s INITIAL_MEMORY=16MiB -s MAXIMUM_MEMORY=128MiB
   --closure 1
 ```
+
+If the `--closure 1` link fails, the build fails. `WASM_NO_CLOSURE=1 npm run build:wasm` skips Closure on purpose; its JS glue differs, so do not commit it.
+
+`native/wasm/**` compiles with `-Wall -Wextra -Werror`. Vallado's headers come in through `-isystem` and its `.cpp` files get no warning flags, so each source is compiled to its own object (`native/out/obj/`) before linking.
 
 `vallado/sgp4unit.cpp` is not rewritten (AFSPC reference). The wrapper is C++17. After `twoline2rv`, the fields `sgp4()` reads are **copied** into aligned SoA (`native/wasm/near_earth_soa.hpp`) plus epoch JD and the epoch mean elements; `elsetrec` is not mutated in-place for packing.
 
@@ -79,12 +83,12 @@ Build fails if `public/sgp4.wasm` exceeds **80 KiB** or `public/sdp4.wasm` excee
 
 | Artifact           | Prior LTO-only | SoA + SIMD pack | Near-earth kernel + GPU packing |            Deep-space split (current) |
 | ------------------ | -------------: | --------------: | ------------------------------: | ------------------------------------: |
-| `public/sgp4.wasm` |       63,374 B |        65,427 B |                        72,548 B | **74,375 B** (72.6 KiB, cap 81,920 B) |
-| `public/sgp4.js`   |       12,471 B |         4,464 B |                         4,531 B |           **4,605 B** (`--closure 1`) |
+| `public/sgp4.wasm` |       63,374 B |        65,427 B |                        72,548 B | **74,659 B** (72.9 KiB, cap 81,920 B) |
+| `public/sgp4.js`   |       12,471 B |         4,464 B |                         4,531 B |           **4,636 B** (`--closure 1`) |
 | `public/sdp4.wasm` |              — |               — |                               — | **34,189 B** (33.4 KiB, cap 40,960 B) |
 | `public/sdp4.js`   |              — |               — |                               — |           **2,825 B** (`--closure 1`) |
 
-The near-earth kernel plus `sgp4_pack_gpu_elements` / `sgp4_catalog_method` cost **7,121 B**. The deep-space handoff (`sgp4_pack_deep_space`, `sgp4_set_deep_space_deferred`) adds **1,827 B** to `sgp4.wasm`, leaving 7,545 B under its 80 KiB cap — which does not move. The SDP4 kernel itself only costs bytes for catalogs that contain deep space.
+The near-earth kernel plus `sgp4_pack_gpu_elements` / `sgp4_catalog_method` cost **7,121 B**. The deep-space handoff (`sgp4_pack_deep_space`, `sgp4_set_deep_space_deferred`) adds **1,827 B** to `sgp4.wasm`. Keeping rejected records in place adds 284 B more, leaving 7,261 B under its 80 KiB cap — which does not move. The SDP4 kernel itself only costs bytes for catalogs that contain deep space.
 
 ### Speed
 
@@ -115,7 +119,7 @@ The dashboard WASM-vs-JS benchmark target (≥5x vs `satellite.js`) is unchanged
 
 | Symbol                                                       | Description                                                                                                                                                                                                                                        |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sgp4_load_catalog(data, byte_length)`                       | Load packed TLE records (260 bytes each)                                                                                                                                                                                                           |
+| `sgp4_load_catalog(data, byte_length)`                       | Load packed TLE records (260 bytes each). One catalog entry per record, so indices match the input; returns that count. See **Rejected records**.                                                                                                  |
 | `sgp4_propagate_batch(unix_ms, out, start_index, count)`     | Write `count × 6` floats (pos+vel km, km/s TEME). Errors still zero the state.                                                                                                                                                                     |
 | `sgp4_propagate_batch_ex(..., int* errors, ...)`             | Same plus Vallado `satrec.error` per sat (0 = ok, 6 = decayed)                                                                                                                                                                                     |
 | `sgp4_propagate_batch_keplerian(unix_ms, out, start, count)` | Packed GPU extended elements `count × 8`: `a,e,inc,Ω,ω,M0,n,flag`                                                                                                                                                                                  |
@@ -124,7 +128,9 @@ The dashboard WASM-vs-JS benchmark target (≥5x vs `satellite.js`) is unchanged
 | `sgp4_teme_to_gcrf(in, out, unix_ms, count)`                 | Opt-in low-order IAU-76 TEME→GCRF (default render frame stays TEME)                                                                                                                                                                                |
 | `sgp4_catalog_epoch_jd(index)`                               | TLE epoch Julian date                                                                                                                                                                                                                              |
 | `sgp4_catalog_method(index)`                                 | Vallado branch: `'n'` near-earth SGP4 (gets a GPU slot), `'d'` SDP4 (CPU only), `0` out of range                                                                                                                                                   |
-| `sgp4_catalog_count()`                                       | Loaded satellite count                                                                                                                                                                                                                             |
+| `sgp4_catalog_count()`                                       | Catalog size: every input record, rejected ones included                                                                                                                                                                                           |
+| `sgp4_catalog_rejected_count()`                              | Records Vallado rejected on the last load                                                                                                                                                                                                          |
+| `sgp4_catalog_error(index)`                                  | Vallado error that rejected the record, 0 if accepted                                                                                                                                                                                              |
 | `sgp4_clear_catalog()`                                       | Free catalog                                                                                                                                                                                                                                       |
 | `sgp4_pack_deep_space(out, capacity_doubles)`                | Deep-space handoff for `sdp4_load`: an 8-double header (magic, layout version, record size, count, WGS-72 constants) and one record per `'d'` satellite in catalog order. `out = 0` returns the doubles needed; −1 if `capacity_doubles` is short. |
 | `sgp4_set_deep_space_deferred(on)`                           | While on, `'d'` slots are not propagated here: state zero, error **99**, for the caller to fill from `sdp4.wasm`. Returns 1 only if switched on and the catalog has a `'d'` record. Cleared by every catalog load/clear.                           |
@@ -139,9 +145,13 @@ The dashboard WASM-vs-JS benchmark target (≥5x vs `satellite.js`) is unchanged
 | `sdp4_propagate_epochs(unix_ms[], n, out, start, count)`      | Many epochs × a record slice (layout as `sgp4_propagate_epochs`)                                                                                                          |
 | `sdp4_catalog_index(i)`, `sdp4_count()`, `sdp4_clear()`       | Record → catalog index, loaded count, free                                                                                                                                |
 
+### Rejected records
+
+A TLE that `twoline2rv` / `sgp4init` rejects keeps its catalog index (`method = 0` plus the Vallado error), because TypeScript keys GPU slots, names, NORAD ids, group colours and growth dates on TLE position. It is never propagated: state, Keplerian and epoch outputs are zero (batch calls also report `errors[i]` or `flag = −error`), and its GPU mode-3 slot is zeroed. `satellite.js` fallback treats a record the same way when `twoline2satrec` leaves an error, even if a later epoch would propagate.
+
 Each WASM module instance has its own `g_catalog`. Concurrent catalogs use **separate Worker instances**, not a second C catalog handle.
 
-JS wraps this in `Sgp4WasmEngine` / `Sgp4Worker`. Failed props are flagged in extended-element `flag = −error` (inspector shows “decayed”, GPU falls back to the shell orbit instead of a silent origin).
+JS wraps this in `Sgp4WasmEngine` / `Sgp4Worker`. Failed props and rejected records are flagged in extended-element `flag = −error`; `Sgp4ReanchorService` writes the shell elements into those slots and keeps the flag (the inspector shows the error, and the satellite is drawn on its shell orbit).
 
 Deep-space (`'d'`) records never reach the GPU SGP4 kernel — their slot is zeroed and the shader coasts on the Keplerian anchor, which the CPU re-anchor refreshes from SDP4 (`sdp4.wasm`, or scalar Vallado in `sgp4.wasm` if it did not load). The HUD and inspector say which of **GPU SGP4 (LEO)**, **CPU SDP4 (deep space)** and **J2 fallback** a satellite is on; none of it is operational SSA (see `docs/FRAMES.md`).
 

@@ -543,6 +543,8 @@ Vallado reference SGP4 is compiled to `public/sgp4.wasm` via Emscripten (`npm ru
 Release uses `-std=c++17 -O3 -flto -msimd128 -fno-exceptions -DNDEBUG`, `STRICT=1`, `emmalloc`, 16 MiB initial memory, and `--closure 1`. Extra exports: `sgp4_propagate_batch_keplerian` (GPU extended elements), `sgp4_propagate_epochs` (pass prediction), `sgp4_teme_to_gcrf` (opt-in). Wrapper SIMD packs `tsince` / AoS / TEME; Vallado `sgp4()` stays scalar on `elsetrec` (near-earth SoA is a copy after `twoline2rv`). Debug (`npm run build:wasm:debug`) writes `native/out/debug/` only.
 Prebuilt artifacts are committed; CI rebuilds on `native/**` changes (`.github/workflows/build-wasm.yml`).
 
+- **Rejected TLEs**: they keep their catalog index (GPU slot, name, NORAD id and group all follow TLE position), get shell elements with `flag = −error`, and show the error in the inspector. See `native/README.md`.
+- **Toolchain**: `native/emsdk-version` pins `em++` for CI and local release builds; `native/wasm/**` builds with `-Wall -Wextra -Werror`.
 - **Runtime**: `TlePropagator` loads WASM when available; falls back to `satellite.js` on failure. Re-anchor prefers `Sgp4Worker` (off-main-thread); decayed sats are flagged (`extended.flag = −satrec.error`). See `native/README.md`.
 - **Batch API**: `propagateBatchKeplerian()` (C++ packed `a,e,inc,Ω,ω,M0,n,flag`) and `propagateEpochs()` (pass prediction). JS `eciStateToKeplerian` is not on the WASM re-anchor path.
 - **Benchmark**: Performance dashboard shows WASM vs JS speedup after TLE catalog load.
